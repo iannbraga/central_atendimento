@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central de Atendimentos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    [v-cloak] {
+      display: none
+    }
+
+    body {
+      background: #f5f7fb
+    }
+
+    .soft-shadow {
+      box-shadow: 0 8px 30px rgba(15, 23, 42, .06)
+    }
+
+    .modal-backdrop {
+      background: rgba(15, 23, 42, .52);
+      overscroll-behavior: contain
+    }
+
+    body.modal-open {
+      overflow: hidden;
+      position: fixed;
+      width: 100%;
+      touch-action: pan-x
+    }
+
+    .modal-panel {
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 8px
+    }
+  </style>
+</head>
+
+<body class="text-slate-800">
+  <div id="app" v-cloak>
+    <div class="min-h-screen">
+      <header class="bg-slate-950 text-white">
+        <div
+          class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-indigo-500 flex items-center justify-center text-xl">◈</div>
+              <div>
+                <h1 class="text-xl font-bold tracking-tight">Central de Atendimentos</h1>
+                <p class="text-slate-400 text-sm">Gestão e acompanhamento de chamados</p>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button @click="showTeam=true"
+              :class="currentUser?'border-slate-600 hover:bg-slate-800':'border-amber-400 bg-amber-500/20 text-amber-200'"
+              class="px-4 py-2 rounded-lg border text-sm font-medium">👤 {{currentUser ? who(currentUser) : 'Quem é você?'}}</button>
+            <button @click="showGuide=true"
+              class="px-4 py-2 rounded-lg border border-slate-600 hover:bg-slate-800 text-sm font-medium">Guia e
+              documentação</button>
+            <button @click="openReport"
+              class="px-4 py-2 rounded-lg border border-slate-600 hover:bg-slate-800 text-sm font-medium">Relatório
+              WhatsApp</button>
+            <button @click="openNew"
+              class="px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-sm font-semibold">＋ Novo
+              chamado</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="max-w-7xl mx-auto px-4 sm:px-6 py-7">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-6">
+          <div>
+            <p class="text-sm text-slate-500">Visão geral</p>
+            <h2 class="text-2xl font-bold">Painel de atendimentos</h2>
+            <p class="text-sm text-slate-500 mt-1">Acompanhe solicitações, responsáveis e últimas movimentações.</p>
+          </div>
+          <div class="text-xs text-slate-500 bg-white border border-slate-200 rounded-lg px-3 py-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>
+            Dados salvos neste dispositivo
+          </div>
+        </div>
+
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+          <div class="bg-white rounded-xl p-4 border border-slate-200 soft-shadow">
+            <p class="text-sm text-slate-500">Total de chamados</p>
+            <p class="text-3xl font-bold mt-1">{{ tickets.length }}</p>
+            <p class="text-xs text-slate-400 mt-2">Todos os registros</p>
+          </div>
+          <div class="bg-white rounded-xl p-4 border border-slate-200 soft-shadow">
+            <p class="text-sm text-slate-500">Em aberto</p>
+            <p class="text-3xl font-bold text-amber-600 mt-1">{{ openCount }}</p>
+            <p class="text-xs text-slate-400 mt-2">Não concluídos · {{overdueCount}} atrasado(s)</p>
+          </div>
+          <div class="bg-white rounded-xl p-4 border border-slate-200 soft-shadow">
+            <p class="text-sm text-slate-500">Aguardando retorno</p>
+            <p class="text-3xl font-bold text-orange-600 mt-1">{{ waitingCount }}</p>
+            <p class="text-xs text-slate-400 mt-2">Dependem de terceiros</p>
+          </div>
+          <div class="bg-white rounded-xl p-4 border border-slate-200 soft-shadow">
+            <p class="text-sm text-slate-500">Concluídos</p>
+            <p class="text-3xl font-bold text-emerald-600 mt-1">{{ doneCount }}</p>
+            <p class="text-xs text-slate-400 mt-2">Atendimentos finalizados</p>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-xl border border-slate-200 soft-shadow p-4 mb-5">
+          <div class="flex flex-col lg:flex-row gap-3">
+            <div class="flex-1">
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Pesquisar</label>
+              <input v-model="search" type="search" placeholder="Solicitante, empresa, demanda ou descrição..."
+                class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400">
+            </div>
+            <div class="w-full lg:w-48">
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Período</label>
+              <select v-model="dateFilter"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                <option value="">Todas as datas</option>
+                <option v-for="d in dateOptions" :key="d" :value="d">{{formatDate(d)}}</option>
+              </select>
+            </div>
+            <div class="w-full lg:w-48">
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Responsável</label>
+              <select v-model="assigneeFilter"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                <option value="">Todos</option>
+                <option v-for="m in team.members" :key="m.name" :value="m.name">{{m.name}} · {{m.sector}}</option>
+              </select>
+            </div>
+            <div class="w-full lg:w-40">
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Prioridade</label>
+              <select v-model="priorityFilter"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                <option value="">Todas</option>
+                <option v-for="p in priorities" :key="p">{{p}}</option>
+              </select>
+            </div>
+            <label class="flex items-end pb-2.5 gap-2 text-sm text-slate-600"><input type="checkbox" v-model="onlyMine"
+                class="w-4 h-4 mb-0.5"> Só meus</label>
+            <div class="flex items-end">
+              <button @click="clearFilters"
+                class="w-full lg:w-auto px-4 py-2.5 rounded-lg text-sm border border-slate-300 hover:bg-slate-50">Limpar</button>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-semibold text-slate-500">Status <span class="font-normal text-slate-400">(marque um ou mais)</span></span>
+              <div class="flex gap-3 text-xs">
+                <button type="button" @click="statusFilter=[...openStatuses]" class="text-indigo-700 hover:underline">Só em aberto</button>
+                <button type="button" @click="statusFilter=[]" class="text-slate-500 hover:underline">Limpar status</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <label v-for="s in statuses" :key="s"
+                :class="statusFilter.includes(s)?'border-indigo-400 bg-indigo-50 text-indigo-800':'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'"
+                class="flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm cursor-pointer select-none">
+                <input type="checkbox" :value="s" v-model="statusFilter" class="w-4 h-4">
+                <span>{{s}}</span>
+                <span class="text-xs text-slate-400">{{statusCounts[s]||0}}</span>
+              </label>
+            </div>
+          </div>
+          <div class="mt-3 flex items-center justify-between text-xs text-slate-500">
+            <span>{{ filteredTickets.length }} chamado(s) encontrado(s)</span>
+            <span>Ordenação: atualização mais recente</span>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-xl border border-slate-200 soft-shadow overflow-hidden">
+          <div class="px-4 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold">Chamados registrados</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Selecione um registro para consultar o histórico ou adicionar uma
+                atualização.</p>
+            </div>
+          </div>
+          <div v-if="filteredTickets.length" class="p-3 sm:p-4 space-y-3 bg-slate-50">
+            <article v-for="ticket in filteredTickets" :key="ticket.id" @click="openDetails(ticket)"
+              :class="statusBorder(ticket.status)"
+              class="bg-white p-4 rounded-xl border border-slate-300 border-l-4 shadow-sm hover:shadow-md hover:border-indigo-400 cursor-pointer transition">
+              <div class="flex flex-col md:flex-row md:items-start gap-3">
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="text-xs font-bold text-indigo-600">#{{String(ticket.id).padStart(3,'0')}}</span>
+                    <span :class="statusClass(ticket.status)"
+                      class="px-2 py-1 rounded-full text-xs font-semibold">{{ticket.status}}</span>
+                    <span class="text-xs text-slate-400">{{formatDate(ticket.openedAt)}}</span>
+                    <span v-if="(ticket.priority||'Normal')!=='Normal'" :class="prioClass(ticket.priority)"
+                      class="px-2 py-1 rounded-full text-xs font-semibold">{{ticket.priority}}</span>
+                    <span v-if="isOverdue(ticket)"
+                      class="px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Atrasado ·
+                      {{formatDate(ticket.dueAt)}}</span>
+                    <span v-else-if="ticket.dueAt" class="text-xs text-slate-400">prazo
+                      {{formatDate(ticket.dueAt)}}</span>
+                  </div>
+                  <h4 class="text-lg font-bold text-slate-900 leading-snug">{{ticket.requester || 'Solicitante não informado'}}
+                    <span class="text-slate-300 font-normal">·</span>
+                    <span class="text-indigo-700">{{ticket.company || 'Empresa não informada'}}</span></h4>
+                  <p class="text-sm font-medium text-slate-700 mt-1">{{ticket.demand || 'Demanda não informada'}}</p>
+                  <p class="text-xs text-slate-400 mt-1 line-clamp-2">{{ticket.problem || ticket.notes || 'Sem descrição adicional.'}}</p>
+                </div>
+                <div class="md:w-52 shrink-0 md:text-right">
+                  <p class="text-xs text-slate-400">Última atualização</p>
+                  <p class="text-sm font-medium">{{ticket.updatedBy || 'Não informado'}}</p>
+                  <p class="text-xs text-slate-500">{{formatDateTime(ticket.updatedAt)}}</p>
+                  <p class="text-xs text-indigo-600 mt-2">Ver detalhes →</p>
+                </div>
+              </div>
+            </article>
+          </div>
+          <div v-else class="p-12 text-center">
+            <div class="text-3xl mb-2">⌕</div>
+            <p class="font-semibold">Nenhum chamado encontrado</p>
+            <p class="text-sm text-slate-500 mt-1">Tente alterar os filtros ou registre um novo chamado.</p>
+          </div>
+        </section>
+
+        <div class="mt-5 flex flex-col sm:flex-row gap-3 justify-between items-center">
+          <p class="text-xs text-slate-400">Versão 1.2 · Armazenamento local no navegador.</p>
+          <div class="flex flex-wrap gap-2">
+            <button @click="exportData" class="text-xs text-indigo-700 hover:underline">Baixar backup completo
+              (JSON)</button>
+            <button @click="importBackup" class="text-xs text-indigo-700 hover:underline">Restaurar backup</button>
+          </div>
+        </div>
+        <input ref="backupInput" type="file" accept="application/json,.json" class="hidden" @change="handleImport">
+      </main>
+    </div>
+
+    <!-- Detalhes do chamado -->
+    <div v-if="selected" class="fixed inset-0 z-40 modal-backdrop flex items-end sm:items-center justify-center sm:p-4"
+      @click.self="selected=null">
+      <div
+        class="modal-panel bg-white w-full sm:max-w-3xl sm:rounded-2xl rounded-t-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-start justify-between z-10">
+          <div>
+            <p class="text-xs font-bold text-indigo-600">CHAMADO #{{String(selected.id).padStart(3,'0')}}</p>
+            <h3 class="text-lg font-bold mt-1">{{selected.demand || 'Demanda não informada'}}</h3>
+            <p class="text-sm text-slate-500">{{selected.requester}} · {{selected.company}}</p>
+          </div>
+          <div class="flex items-center gap-1">
+            <button @click="startEdit"
+              class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium hover:bg-slate-50">Editar</button>
+            <button @click="deleteTicket"
+              class="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-red-600">Excluir</button>
+            <button @click="selected=null"
+              class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 text-xl">×</button>
+          </div>
+        </div>
+        <div class="p-5 grid md:grid-cols-5 gap-6">
+          <div class="md:col-span-3 space-y-5">
+            <div>
+              <div class="flex items-center justify-between gap-3">
+                <h4 class="font-bold">Informações do chamado</h4>
+                <span :class="statusClass(selected.status)"
+                  class="px-2 py-1 rounded-full text-xs font-semibold">{{selected.status}}</span>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-4 mt-4 text-sm">
+                <div>
+                  <p class="text-xs text-slate-400">Solicitante</p>
+                  <p class="font-medium">{{selected.requester || 'Não informado'}}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">Empresa</p>
+                  <p class="font-medium">{{selected.company || 'Não informado'}}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">Aberto em</p>
+                  <p class="font-medium">{{formatDate(selected.openedAt)}}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">Responsável</p>
+                  <p class="font-medium">{{selected.assignee || 'Não informado'}}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">Responsável pela resolução</p>
+                  <p class="font-medium">{{selected.resolutionOwner || 'Não informado'}}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">Última atualização</p>
+                  <p class="font-medium">{{formatDateTime(selected.updatedAt)}}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">Prioridade</p>
+                  <p class="font-medium">{{selected.priority||'Normal'}}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">Prazo</p>
+                  <p class="font-medium" :class="isOverdue(selected)?'text-red-600':''">{{selected.dueAt ?
+                    formatDate(selected.dueAt) : 'Sem prazo'}}</p>
+                </div>
+              </div>
+            </div>
+            <div class="border-t border-slate-100 pt-4 space-y-3">
+              <div>
+                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Problema</p>
+                <p class="text-sm mt-1 whitespace-pre-line">{{selected.problem || 'Não informado'}}</p>
+              </div>
+              <div>
+                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Observações</p>
+                <p class="text-sm mt-1 whitespace-pre-line">{{selected.notes || 'Não informado'}}</p>
+              </div>
+              <div>
+                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Outras informações</p>
+                <p class="text-sm mt-1 whitespace-pre-line">{{selected.extra || 'Não informado'}}</p>
+              </div>
+            </div>
+            <div class="border-t border-slate-100 pt-4">
+              <h4 class="font-bold mb-4">Histórico de movimentações</h4>
+              <div v-if="selected.history && selected.history.length" class="space-y-4">
+                <div v-for="(item,i) in [...selected.history].reverse()" :key="i"
+                  class="relative pl-5 border-l-2 border-indigo-100 pb-1">
+                  <span class="absolute -left-[5px] top-1 w-2 h-2 rounded-full bg-indigo-500"></span>
+                  <p class="text-sm font-semibold">{{item.title}}</p>
+                  <p class="text-xs text-slate-400 mt-0.5">{{who(item.by)}} · {{formatDateTime(item.at)}}</p>
+                  <p class="text-sm text-slate-600 mt-1 whitespace-pre-line">{{item.description}}</p>
+                  <p v-if="item.status" class="text-xs text-indigo-600 mt-1">Status: {{item.status}}</p>
+                </div>
+              </div>
+              <p v-else class="text-sm text-slate-500">Nenhuma movimentação registrada.</p>
+            </div>
+          </div>
+          <div class="md:col-span-2">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sticky top-20">
+              <h4 class="font-bold">Registrar atualização</h4>
+              <p class="text-xs text-slate-500 mt-1 mb-4">A atualização será adicionada ao histórico do chamado.</p>
+              <form @submit.prevent="addUpdate">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Quem está atualizando?</label>
+                <select v-model="updateForm.by" required
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white mb-3">
+                  <option value="" disabled>Selecione o membro</option>
+                  <option v-for="m in team.members" :key="m.name" :value="m.name">{{m.name}} · {{m.sector}}</option>
+                </select>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Novo status</label>
+                <select v-model="updateForm.status"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white mb-3">
+                  <option v-for="s in statuses" :key="s" :value="s">{{s}}</option>
+                </select>
+                <p class="text-xs text-slate-500 -mt-2 mb-3">{{statusInfo[updateForm.status]}}</p>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Passar para (opcional)</label>
+                <select v-model="updateForm.owner"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white mb-3">
+                  <option value="">Manter atual{{selected.resolutionOwner ? ' ('+selected.resolutionOwner+')' : ''}}
+                  </option>
+                  <optgroup label="Setores">
+                    <option v-for="x in team.sectors" :key="'s'+x" :value="x">{{x}}</option>
+                  </optgroup>
+                  <optgroup label="Membros">
+                    <option v-for="m in team.members" :key="'m'+m.name" :value="m.name">{{m.name}} · {{m.sector}}
+                    </option>
+                  </optgroup>
+                </select>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">O que foi feito / próximo passo?</label>
+                <textarea v-model="updateForm.description" required rows="5"
+                  placeholder="Descreva a ação realizada, retorno recebido ou próximo passo..."
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm mb-3"></textarea>
+                <button
+                  class="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm py-2.5">Salvar
+                  atualização</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Relatório formatado para WhatsApp -->
+    <div v-if="showReport"
+      class="fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center sm:p-4"
+      @click.self="showReport=false">
+      <div
+        class="modal-panel bg-white w-full sm:max-w-2xl sm:rounded-2xl rounded-t-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-lg">Relatório para WhatsApp</h3>
+            <p class="text-xs text-slate-500">Texto pronto para copiar e enviar.</p>
+          </div>
+          <button @click="showReport=false"
+            class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 text-xl">×</button>
+        </div>
+        <div class="p-5">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Data do relatório</label>
+          <input v-model="reportDate" type="date"
+            class="w-full sm:w-56 rounded-lg border border-slate-300 px-3 py-2 text-sm mb-4" @change="refreshReport">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp do destinatário</label>
+          <input v-model="whatsappNumber" type="tel" inputmode="numeric" placeholder="DDD + número (ex.: 63999999999)"
+            class="w-full sm:max-w-sm rounded-lg border border-slate-300 px-3 py-2 text-sm mb-2">
+          <p class="text-xs text-slate-500 mb-4">Informe DDD e número. O código do Brasil (+55) será adicionado
+            automaticamente. A mensagem será aberta no WhatsApp já preenchida.</p>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <p class="text-xs text-slate-500 mb-2">Prévia da mensagem — a formatação usa os marcadores aceitos pelo
+              WhatsApp (*negrito* e _itálico_) e quebras de linha reais.</p>
+            <textarea :value="whatsappReport" readonly rows="18"
+              class="w-full bg-transparent resize-y text-sm leading-relaxed outline-none"></textarea>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2 mt-4">
+            <button @click="openWhatsApp"
+              class="flex-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm py-2.5">Abrir
+              no WhatsApp</button>
+            <button @click="copyReport" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm">Copiar
+              texto</button>
+            <button @click="downloadReport" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm">Baixar
+              .txt</button>
+          </div>
+          <p class="text-xs text-slate-500 mt-3">O relatório inclui os chamados movimentados na data escolhida e as
+            pendências ainda abertas de datas anteriores.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Editar chamado -->
+    <div v-if="editing && selected"
+      class="fixed inset-0 z-[60] modal-backdrop flex items-end sm:items-center justify-center sm:p-4"
+      @click.self="editing=false">
+      <div
+        class="modal-panel bg-white w-full sm:max-w-2xl sm:rounded-2xl rounded-t-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-lg">Editar chamado #{{String(selected.id).padStart(3,'0')}}</h3>
+            <p class="text-xs text-slate-500">A alteração fica registrada no histórico. Para mudar o status, use
+              "Registrar atualização".</p>
+          </div>
+          <button @click="editing=false" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 text-xl">×</button>
+        </div>
+        <form @submit.prevent="saveEdit" class="p-5">
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="field-label">Solicitante</label><input v-model="editForm.requester" class="field"></div>
+            <div><label class="field-label">Empresa</label><input v-model="editForm.company" class="field"></div>
+            <div class="sm:col-span-2"><label class="field-label">Demanda *</label><input v-model="editForm.demand"
+                required class="field"></div>
+            <div class="sm:col-span-2"><label class="field-label">Problema / descrição</label><textarea
+                v-model="editForm.problem" rows="3" class="field"></textarea></div>
+            <div class="sm:col-span-2"><label class="field-label">Observações</label><textarea v-model="editForm.notes"
+                rows="2" class="field"></textarea></div>
+            <div class="sm:col-span-2"><label class="field-label">Outras informações</label><textarea
+                v-model="editForm.extra" rows="2" class="field"></textarea></div>
+            <div><label class="field-label">Responsável pelo atendimento</label><select v-model="editForm.assignee" class="field bg-white">
+                <option value="">Não definido</option>
+                <option v-if="editForm.assignee && !memberNames.includes(editForm.assignee)" :value="editForm.assignee">{{editForm.assignee}} (fora da equipe)</option>
+                <option v-for="m in team.members" :key="m.name" :value="m.name">{{m.name}} · {{m.sector}}</option>
+              </select></div>
+            <div><label class="field-label">Responsável pela resolução</label><select v-model="editForm.resolutionOwner" class="field bg-white">
+                <option value="">Não definido</option>
+                <option v-if="editForm.resolutionOwner && !ownerNames.includes(editForm.resolutionOwner)" :value="editForm.resolutionOwner">{{editForm.resolutionOwner}} (fora da equipe)</option>
+                <optgroup label="Setores"><option v-for="x in team.sectors" :key="'s'+x" :value="x">{{x}}</option></optgroup>
+                <optgroup label="Membros"><option v-for="m in team.members" :key="'m'+m.name" :value="m.name">{{m.name}} · {{m.sector}}</option></optgroup>
+              </select></div>
+            <div><label class="field-label">Prioridade</label><select v-model="editForm.priority"
+                class="field bg-white">
+                <option v-for="p in priorities" :key="p">{{p}}</option>
+              </select></div>
+            <div><label class="field-label">Prazo</label><input v-model="editForm.dueAt" type="date" class="field">
+            </div>
+            <div><label class="field-label">Data de abertura</label><input v-model="editForm.openedAt" type="date"
+                class="field"></div>
+          </div>
+          <div class="mt-5 flex justify-end gap-2">
+            <button type="button" @click="editing=false"
+              class="px-4 py-2 rounded-lg border border-slate-300 text-sm">Cancelar</button>
+            <button
+              class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Salvar
+              alterações</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Equipe e perfil -->
+    <div v-if="showTeam" class="fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center sm:p-4"
+      @click.self="showTeam=false">
+      <div
+        class="modal-panel bg-white w-full sm:max-w-xl sm:rounded-2xl rounded-t-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-lg">Equipe e perfil</h3>
+            <p class="text-xs text-slate-500">Escolha quem você é neste navegador. Não há login.</p>
+          </div>
+          <button @click="showTeam=false"
+            class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 text-xl">×</button>
+        </div>
+        <div class="p-5 space-y-5">
+          <div v-for="sec in team.sectors" :key="sec">
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wide mb-1">{{sec}}</p>
+            <div v-for="(m,i) in team.members" :key="m.name" v-show="m.sector===sec"
+              class="flex items-center gap-2 py-1.5 border-b border-slate-100">
+              <span class="flex-1 text-sm font-medium">{{m.name}} <span v-if="m.name===currentUser"
+                  class="text-xs text-emerald-600">(você)</span></span>
+              <button @click="setUser(m.name)"
+                class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Sou eu</button>
+              <button @click="removeMember(i)"
+                class="px-2 py-1.5 text-xs text-slate-400 hover:text-red-600">Remover</button>
+            </div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <p class="text-xs font-semibold text-slate-600 mb-2">Adicionar membro</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input v-model="teamForm.name" @keyup.enter="addMember" placeholder="Nome" class="field flex-1">
+              <select v-model="teamForm.sector" class="field bg-white sm:w-44">
+                <option v-for="x in team.sectors" :key="x">{{x}}</option>
+              </select>
+              <button @click="addMember"
+                class="px-4 py-2 rounded-lg border border-slate-300 text-sm bg-white">Adicionar</button>
+            </div>
+            <p class="text-xs font-semibold text-slate-600 mt-4 mb-2">Novo setor</p>
+            <div class="flex gap-2">
+              <input v-model="newSector" @keyup.enter="addSector" placeholder="Ex.: Comercial" class="field flex-1">
+              <button @click="addSector"
+                class="px-4 py-2 rounded-lg border border-slate-300 text-sm bg-white">Criar</button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500">A lista da equipe fica salva neste navegador e entra no backup JSON. Cada
+            pessoa escolhe seu perfil no próprio navegador.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guia rápido e documentação -->
+    <div v-if="showGuide" class="fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center sm:p-4"
+      @click.self="showGuide=false">
+      <div
+        class="modal-panel bg-white w-full sm:max-w-3xl sm:rounded-2xl rounded-t-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between z-10">
+          <div>
+            <h3 class="font-bold text-lg">Guia rápido e documentação</h3>
+            <p class="text-xs text-slate-500">Como utilizar e como a aplicação funciona.</p>
+          </div>
+          <button @click="showGuide=false"
+            class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 text-xl">×</button>
+        </div>
+        <div class="p-5 space-y-6 text-sm">
+          <section>
+            <h4 class="font-bold text-base mb-2">1. Fluxo de trabalho diário</h4>
+            <ol class="list-decimal pl-5 space-y-1 text-slate-600">
+              <li>Ao receber uma solicitação, clique em <b>Novo chamado</b>.</li>
+              <li>Informe solicitante, empresa, demanda, problema, status e responsáveis. A demanda é o único campo
+                obrigatório.</li>
+              <li>Abra o chamado na lista para consultar seus dados e registrar cada novidade em <b>Registrar
+                  atualização</b>.</li>
+              <li>Em cada atualização, informe seu nome, o novo status e o que foi feito ou qual é o próximo passo.</li>
+              <li>Use pesquisa e filtros para localizar rapidamente chamados por texto, status ou data de abertura.</li>
+              <li>No fim do dia, gere o <b>Relatório WhatsApp</b>, confira a prévia e copie a mensagem para enviar ou
+                guardar.</li>
+            </ol>
+          </section>
+          <section>
+            <h4 class="font-bold text-base mb-2">2. O que cada área faz</h4>
+            <div class="space-y-2 text-slate-600">
+              <p><b>Painel:</b> mostra o total de chamados, quantos continuam abertos, quantos aguardam retorno e
+                quantos foram concluídos.</p>
+              <p><b>Pesquisa e filtros:</b> permitem localizar chamados por solicitante, empresa, demanda, descrição,
+                responsável, status ou data de abertura.</p>
+              <p><b>Lista de chamados:</b> cada linha representa uma solicitação. Clique nela para abrir os detalhes.
+              </p>
+              <p><b>Detalhes:</b> apresenta os dados originais, responsáveis, status, datas e a linha do tempo de
+                movimentações.</p>
+              <p><b>Registrar atualização:</b> acrescenta uma nova entrada ao histórico e atualiza o status, a data e o
+                autor da última movimentação. O histórico anterior não é apagado.</p>
+              <p><b>Relatório WhatsApp:</b> monta uma mensagem com os atendimentos movimentados na data escolhida e uma
+                seção separada para pendências antigas ainda abertas.</p>
+            </div>
+          </section>
+          <section>
+            <h4 class="font-bold text-base mb-2">3. Como interpretar os status</h4>
+            <div class="grid sm:grid-cols-2 gap-2">
+              <div class="p-3 rounded-lg bg-slate-50"><b>Pendente</b>
+                <p class="text-slate-500 text-xs mt-1">Ainda precisa ser iniciado ou verificado.</p>
+              </div>
+              <div class="p-3 rounded-lg bg-slate-50"><b>Em andamento</b>
+                <p class="text-slate-500 text-xs mt-1">Há uma ação sendo executada.</p>
+              </div>
+              <div class="p-3 rounded-lg bg-slate-50"><b>Aguardando retorno</b>
+                <p class="text-slate-500 text-xs mt-1">Depende de resposta de outra pessoa ou área.</p>
+              </div>
+              <div class="p-3 rounded-lg bg-slate-50"><b>Aguardando informações</b>
+                <p class="text-slate-500 text-xs mt-1">Faltam dados para continuar.</p>
+              </div>
+              <div class="p-3 rounded-lg bg-sky-50"><b>Em desenvolvimento</b>
+                <p class="text-slate-500 text-xs mt-1">Encaminhado ao time de desenvolvimento para correção ou implementação.</p>
+              </div>
+              <div class="p-3 rounded-lg bg-teal-50"><b>Aguardando validação</b>
+                <p class="text-slate-500 text-xs mt-1">A solução foi aplicada e falta confirmar com o cliente ou conferir se resolveu.</p>
+              </div>
+              <div class="p-3 rounded-lg bg-violet-50"><b>Transferido</b>
+                <p class="text-slate-500 text-xs mt-1">A demanda foi encaminhada para outro setor (ex.: Financeiro). O
+                  suporte deixa de ser o responsável pelo andamento. Registre no histórico para qual setor foi
+                  transferida e o motivo.</p>
+              </div>
+              <div class="p-3 rounded-lg bg-slate-50"><b>Concluído / Cancelado</b>
+                <p class="text-slate-500 text-xs mt-1">Atendimento finalizado ou solicitação cancelada.</p>
+              </div>
+            </div>
+          </section>
+          <section>
+            <h4 class="font-bold text-base mb-2">4. Armazenamento, backup e restauração</h4>
+            <div class="space-y-2 text-slate-600">
+              <p><b>Armazenamento:</b> os dados ficam no LocalStorage do navegador e do dispositivo em que a aplicação é
+                utilizada. Não há sincronização automática entre computadores ou navegadores.</p>
+              <p><b>Relatório WhatsApp:</b> é uma prestação de contas em texto legível, com formatação compatível com
+                WhatsApp. Não substitui o backup integral dos dados.</p>
+              <p><b>Backup JSON:</b> use “Baixar backup completo” para salvar todos os chamados e seus históricos em um
+                arquivo JSON. Faça isso diariamente e guarde o arquivo em local seguro.</p>
+              <p><b>Restaurar backup:</b> use “Restaurar backup” para importar um JSON exportado anteriormente. A
+                importação substitui os dados atuais; faça um backup antes de restaurar.</p>
+              <p><b>Importante:</b> limpar os dados do navegador, usar outro perfil ou trocar de dispositivo pode tornar
+                os registros locais indisponíveis. O backup JSON é a cópia de segurança completa.</p>
+            </div>
+          </section>
+          <section>
+            <h4 class="font-bold text-base mb-2">5. Estrutura dos dados</h4>
+            <div class="space-y-2 text-slate-600">
+              <p><b>Chamado:</b> contém identificador, solicitante, empresa, demanda, descrição, status, responsáveis e
+                datas.</p>
+              <p><b>Movimentação:</b> cada evento guarda título, descrição, autor, data/hora e status registrado naquele
+                momento.</p>
+              <p><b>Data desconhecida:</b> informações não presentes no relatório original não devem ser presumidas. Os
+                horários dos registros importados são referências técnicas iniciais, não horários reais do atendimento.
+              </p>
+              <p><b>Evolução futura:</b> a aplicação foi organizada para permitir separar a interface da camada de
+                armazenamento e, futuramente, conectar uma API e um banco de dados.</p>
+            </div>
+          </section>
+          <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900 text-xs">
+            <b>Boa prática:</b> registre uma movimentação sempre que houver uma ação relevante, mudança de responsável,
+            retorno recebido ou alteração de status. Evite editar mentalmente o histórico: registre o que aconteceu.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Novo chamado -->
+    <div v-if="showNew" class="fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center sm:p-4"
+      @click.self="showNew=false">
+      <div
+        class="modal-panel bg-white w-full sm:max-w-2xl sm:rounded-2xl rounded-t-2xl max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-lg">Novo chamado</h3>
+            <p class="text-xs text-slate-500">Registre uma nova solicitação.</p>
+          </div>
+          <button @click="showNew=false" class="w-9 h-9 rounded-lg hover:bg-slate-100 text-slate-500 text-xl">×</button>
+        </div>
+        <form @submit.prevent="createTicket" class="p-5">
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="field-label">Solicitante</label><input v-model="newForm.requester" class="field"
+                placeholder="Nome do solicitante"></div>
+            <div><label class="field-label">Empresa</label><input v-model="newForm.company" class="field"
+                placeholder="Empresa"></div>
+            <div class="sm:col-span-2"><label class="field-label">Demanda *</label><input v-model="newForm.demand"
+                required class="field" placeholder="Resumo do atendimento"></div>
+            <div class="sm:col-span-2"><label class="field-label">Problema / descrição</label><textarea
+                v-model="newForm.problem" rows="3" class="field"
+                placeholder="Descreva a solicitação ou o problema"></textarea></div>
+            <div class="sm:col-span-2"><label class="field-label">Observações</label><textarea v-model="newForm.notes"
+                rows="2" class="field" placeholder="Informações adicionais"></textarea></div>
+            <div><label class="field-label">Status inicial</label><select v-model="newForm.status" class="field bg-white">
+                <option v-for="s in statuses" :key="s" :value="s">{{s}}</option>
+              </select>
+              <p class="text-xs text-slate-500 mt-1">{{statusInfo[newForm.status]}}</p></div>
+            <div><label class="field-label">Responsável pelo atendimento</label><select v-model="newForm.assignee" class="field bg-white">
+                <option value="">Não definido</option>
+                <option v-if="newForm.assignee && !memberNames.includes(newForm.assignee)" :value="newForm.assignee">{{newForm.assignee}} (fora da equipe)</option>
+                <option v-for="m in team.members" :key="m.name" :value="m.name">{{m.name}} · {{m.sector}}</option>
+              </select></div>
+            <div><label class="field-label">Responsável pela resolução</label><select v-model="newForm.resolutionOwner" class="field bg-white">
+                <option value="">Não definido</option>
+                <option v-if="newForm.resolutionOwner && !ownerNames.includes(newForm.resolutionOwner)" :value="newForm.resolutionOwner">{{newForm.resolutionOwner}} (fora da equipe)</option>
+                <optgroup label="Setores"><option v-for="x in team.sectors" :key="'s'+x" :value="x">{{x}}</option></optgroup>
+                <optgroup label="Membros"><option v-for="m in team.members" :key="'m'+m.name" :value="m.name">{{m.name}} · {{m.sector}}</option></optgroup>
+              </select></div>
+            <div><label class="field-label">Data de abertura</label><input v-model="newForm.openedAt" type="date"
+                class="field"></div>
+            <div><label class="field-label">Prioridade</label><select v-model="newForm.priority" class="field bg-white">
+                <option v-for="p in priorities" :key="p">{{p}}</option>
+              </select></div>
+            <div><label class="field-label">Prazo (opcional)</label><input v-model="newForm.dueAt" type="date"
+                class="field"></div>
+          </div>
+          <div class="mt-5 flex justify-end gap-2">
+            <button type="button" @click="showNew=false"
+              class="px-4 py-2 rounded-lg border border-slate-300 text-sm">Cancelar</button>
+            <button
+              class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Criar
+              chamado</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 5px
+    }
+
+    .field {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 14px;
+      outline: none
+    }
+
+    .field:focus {
+      border-color: #818cf8;
+      box-shadow: 0 0 0 3px #e0e7ff
+    }
+  </style>
+
+  <script>
+    const { createApp } = Vue;
+    const defaultTeam = {
+      sectors: ['Suporte', 'Desenvolvimento', 'Financeiro', 'Geral'], members: [
+        { name: 'Iann Braga', sector: 'Suporte' }, { name: 'Guilherme', sector: 'Suporte' },
+        { name: 'Marques', sector: 'Desenvolvimento' }, { name: 'Matheus', sector: 'Desenvolvimento' },
+        { name: 'Ju', sector: 'Financeiro' }, { name: 'Rony', sector: 'Geral' }]
+    };
+    const pad2 = n => String(n).padStart(2, '0');
+    function localDay(v) { if (!v) return ''; if (String(v).length === 10) return v; const d = new Date(v); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) }
+    function localStamp() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '-' + pad2(d.getHours()) + '-' + pad2(d.getMinutes()) }
+    const legacyStatus = { 'Pendente de verificação': 'Aguardando validação', 'Pendente de confirmação': 'Aguardando validação' };
+    function migrateTickets(list) {
+      list.forEach(t => { t.status = legacyStatus[t.status] || t.status; (t.history || []).forEach(h => { if (h.status) h.status = legacyStatus[h.status] || h.status }) });
+      return list;
+    }
+    function localToday() { return localDay(new Date().toISOString()) }
+
+    const initialTickets = [
+      { id: 1, requester: 'Não informado', company: 'Jardim das Acácias', demand: 'Cadastro da taxa de manutenção', problem: 'Não informado', notes: 'Não informado', extra: 'Atendimento relacionado ao cadastro de taxa de manutenção.', status: 'Pendente', assignee: 'Iann Braga', resolutionOwner: '', openedAt: '2026-12-07', updatedAt: '2026-12-07', updatedBy: 'Iann Braga', history: [{ title: 'Chamado registrado', description: 'Registro importado do relatório de atendimentos de 07/12/2026.', by: 'Iann Braga', at: '2026-12-07', status: 'Pendente' }] },
+      { id: 2, requester: 'Érica', company: 'STS', demand: 'Verificação de lotes e diferenciação de compradores', problem: 'Lote não encontrado no sistema ou na base utilizada na importação. Compradores com nomes iguais, dificultando a identificação.', notes: 'Necessário obter CPF/RG dos compradores para permitir a diferenciação visual.', extra: 'São duas demandas distintas. Na lista do colega, constam como Contrato Inexistente e Diferenciar Cliente.', status: 'Aguardando retorno', assignee: 'Iann Braga', resolutionOwner: '', openedAt: '2026-12-07', updatedAt: '2026-12-07', updatedBy: 'Iann Braga', history: [{ title: 'Chamado registrado', description: 'Duas demandas relacionadas: contrato/lote não localizado e diferenciação de compradores.', by: 'Iann Braga', at: '2026-12-07', status: 'Aguardando retorno' }] },
+      { id: 3, requester: 'Maria Clara', company: 'Result Imóveis', demand: 'Reajuste das parcelas', problem: 'Não informado', notes: 'Faltam informações para dar continuidade ao atendimento. Necessário obter os dados pendentes com a solicitante.', extra: 'Não informado', status: 'Aguardando informações', assignee: 'Iann Braga', resolutionOwner: '', openedAt: '2026-12-07', updatedAt: '2026-12-07', updatedBy: 'Iann Braga', history: [{ title: 'Chamado registrado', description: 'Atendimento depende do envio de informações pela solicitante.', by: 'Iann Braga', at: '2026-12-07', status: 'Aguardando informações' }] },
+      { id: 4, requester: 'Carla Vanessa Ribeiro', company: 'Sawa Imóveis', demand: 'Negociação', problem: 'Não informado', notes: 'Negociação realizada com Ronnye.', extra: 'Não informado', status: 'Concluído', assignee: 'Iann Braga', resolutionOwner: 'Ronnye', openedAt: '2026-12-07', updatedAt: '2026-12-07', updatedBy: 'Iann Braga', history: [{ title: 'Atendimento concluído', description: 'Negociação realizada com Ronnye.', by: 'Iann Braga', at: '2026-12-07', status: 'Concluído' }] },
+      { id: 5, requester: 'Não informado', company: 'Escritório Cemitério', demand: 'Lançamento da taxa de manutenção', problem: 'Não informado', notes: 'Aguardando retorno do desenvolvedor Marques.', extra: 'Dependência de resolução pelo desenvolvimento.', status: 'Aguardando retorno', assignee: 'Iann Braga', resolutionOwner: 'Marques', openedAt: '2026-12-07', updatedAt: '2026-12-07', updatedBy: 'Iann Braga', history: [{ title: 'Encaminhado ao desenvolvimento', description: 'Aguardando retorno do desenvolvedor Marques.', by: 'Iann Braga', at: '2026-12-07', status: 'Aguardando retorno' }] },
+      { id: 6, requester: 'Vinicius', company: 'BR Invest', demand: 'Atualização do Dashboard', problem: 'Não informado', notes: 'Atualização realizada por Marques.', extra: 'Na lista do colega, o atendimento aparece como Valores Diferentes. Confirmar se é a mesma solicitação.', status: 'Concluído', assignee: 'Iann Braga', resolutionOwner: 'Marques', openedAt: '2026-12-07', updatedAt: '2026-12-07', updatedBy: 'Iann Braga', history: [{ title: 'Atualização realizada', description: 'Atualização realizada por Marques. Confirmar correspondência com o registro “Valores Diferentes”.', by: 'Iann Braga', at: '2026-12-07', status: 'Concluído' }] },
+      { id: 7, requester: 'Não informado', company: 'Imobiliária Paraíso', demand: 'Verificação de pendências com o financeiro', problem: 'Não informado', notes: 'Não informado', extra: 'Na lista do colega, consta como Liberar Qimob. Confirmar se é a mesma demanda.', status: 'Pendente de verificação', assignee: 'Iann Braga', resolutionOwner: '', openedAt: '2026-12-07', updatedAt: '2026-12-07', updatedBy: 'Iann Braga', history: [{ title: 'Chamado registrado', description: 'Verificar pendências com o financeiro e confirmar correspondência com “Liberar Qimob”.', by: 'Iann Braga', at: '2026-12-07', status: 'Pendente de verificação' }] },
+      { id: 8, requester: 'Valquíria', company: 'Loteadora Rondon', demand: 'Resolução de problema', problem: 'Não informado', notes: 'Resolução sob responsabilidade de Marques.', extra: 'A lista do colega também registra o atendimento, mas sem descrição da demanda.', status: 'Aguardando retorno', assignee: 'Iann Braga', resolutionOwner: 'Marques', openedAt: '2026-12-07', updatedAt: '2026-12-07', updatedBy: 'Iann Braga', history: [{ title: 'Chamado registrado', description: 'Resolução sob responsabilidade de Marques; demanda ainda precisa ser detalhada.', by: 'Iann Braga', at: '2026-12-07', status: 'Aguardando retorno' }] },
+      { id: 9, requester: 'Jaciane', company: 'MD Consultoria', demand: 'Geração de boleto', problem: 'Não informado', notes: 'Atendimento realizado por Marques.', extra: 'Na lista do colega, consta como Pagamento de Boleto.', status: 'Concluído', assignee: 'Iann Braga', resolutionOwner: 'Marques', openedAt: '2026-12-07', updatedAt: '2026-12-07', updatedBy: 'Iann Braga', history: [{ title: 'Atendimento concluído', description: 'Atendimento realizado por Marques. Registro relacionado a “Pagamento de Boleto”.', by: 'Iann Braga', at: '2026-12-07', status: 'Concluído' }] },
+      { id: 10, requester: 'Mariza', company: 'Carajás', demand: 'Correção de bug no Frontend', problem: 'Informação aparece na versão V1, mas não aparece na versão V2.', notes: 'Não informado', extra: 'Responsável pelo desenvolvimento: Marques.', status: 'Aguardando retorno', assignee: 'Iann Braga', resolutionOwner: 'Marques', openedAt: '2026-12-07', updatedAt: '2026-12-07', updatedBy: 'Iann Braga', history: [{ title: 'Problema encaminhado', description: 'Bug identificado entre as versões V1 e V2. Responsável pelo desenvolvimento: Marques.', by: 'Iann Braga', at: '2026-12-07', status: 'Aguardando retorno' }] },
+      { id: 11, requester: 'Saulo', company: 'SMC Agência Administradora', demand: 'Inserir números das folhas nos contratos de Compra e Venda', problem: 'Não informado', notes: 'Não informado', extra: 'Verificar se a alteração já foi realizada.', status: 'Pendente de confirmação', assignee: 'Iann Braga', resolutionOwner: '', openedAt: '2026-12-04', updatedAt: '2026-12-04', updatedBy: 'Iann Braga', history: [{ title: 'Chamado registrado', description: 'Verificar se a alteração solicitada já foi realizada.', by: 'Iann Braga', at: '2026-12-04', status: 'Pendente de confirmação' }] },
+      { id: 12, requester: 'Beatriz', company: 'Grupo Rondon Implantação', demand: 'Dar continuidade aos treinamentos', problem: 'Não informado', notes: 'Não informado', extra: 'Verificar continuidade e andamento dos treinamentos.', status: 'Pendente de confirmação', assignee: 'Iann Braga', resolutionOwner: '', openedAt: '2026-12-04', updatedAt: '2026-12-04', updatedBy: 'Iann Braga', history: [{ title: 'Chamado registrado', description: 'Verificar continuidade e andamento dos treinamentos.', by: 'Iann Braga', at: '2026-12-04', status: 'Pendente de confirmação' }] },
+      { id: 13, requester: 'Anderson', company: 'Jardim das Acácias', demand: 'Inclusão de contrato no sistema', problem: 'Contrato ainda precisa ser codificado.', notes: 'Necessário realizar a codificação antes da inclusão.', extra: 'Atendimento depende de desenvolvimento.', status: 'Aguardando retorno', assignee: 'Iann Braga', resolutionOwner: 'Desenvolvimento', openedAt: '2026-12-04', updatedAt: '2026-12-04', updatedBy: 'Iann Braga', history: [{ title: 'Dependência identificada', description: 'Contrato precisa ser codificado antes da inclusão no sistema; depende do desenvolvimento.', by: 'Iann Braga', at: '2026-12-04', status: 'Aguardando retorno' }] },
+      { id: 14, requester: 'Marcia', company: 'Habil Gestão', demand: 'Relatório de Inadimplência Detalhada', problem: 'Divergência entre a quantidade de pendências apresentada na lista e o total exibido no relatório.', notes: 'Lista: 3 pendências. Relatório: 4 pendências.', extra: 'Necessário investigar a divergência na contabilização das pendências.', status: 'Aguardando retorno', assignee: 'Iann Braga', resolutionOwner: '', openedAt: '2026-12-01', updatedAt: '2026-12-01', updatedBy: 'Iann Braga', history: [{ title: 'Divergência identificada', description: 'Lista apresenta 3 pendências e relatório apresenta 4. Necessário investigar a contabilização.', by: 'Iann Braga', at: '2026-12-01', status: 'Aguardando retorno' }] }
+    ];
+
+    createApp({
+      data() {
+        const saved = localStorage.getItem('central_atendimentos_v1');
+        return {
+          tickets: migrateTickets(saved ? JSON.parse(saved) : initialTickets),
+          statuses: ['Pendente', 'Em andamento', 'Aguardando retorno', 'Aguardando informações', 'Em desenvolvimento', 'Aguardando validação', 'Transferido', 'Concluído', 'Cancelado'],
+          statusInfo: {
+            'Pendente': 'Ainda não iniciado.',
+            'Em andamento': 'Alguém está trabalhando nisso agora.',
+            'Aguardando retorno': 'Depende da resposta de outra pessoa ou área.',
+            'Aguardando informações': 'Faltam dados do solicitante para continuar.',
+            'Em desenvolvimento': 'Encaminhado ao desenvolvimento para correção ou implementação.',
+            'Aguardando validação': 'Solução aplicada; falta confirmar se resolveu.',
+            'Transferido': 'Encaminhado a outro setor, que passa a responder pelo andamento.',
+            'Concluído': 'Atendimento finalizado.',
+            'Cancelado': 'Solicitação cancelada.'
+          },
+          team: JSON.parse(localStorage.getItem('central_team_v1') || 'null') || defaultTeam, currentUser: localStorage.getItem('central_user') || '', showTeam: false, editing: false, editForm: {}, assigneeFilter: '', priorityFilter: '', onlyMine: false, priorities: ['Baixa', 'Normal', 'Alta', 'Urgente'], teamForm: { name: '', sector: 'Suporte' }, newSector: '',
+          search: '', statusFilter: [], dateFilter: '', selected: null, showNew: false, showReport: false, showGuide: false,
+          reportDate: localToday(), whatsappReport: '', whatsappNumber: '',
+          updateForm: { by: 'Iann Braga', status: '', description: '', owner: '' },
+          newForm: { requester: '', company: '', demand: '', problem: '', notes: '', status: 'Pendente', assignee: 'Iann Braga', resolutionOwner: '', openedAt: localToday(), priority: 'Normal', dueAt: '' }
+        };
+      },
+      computed: {
+        filteredTickets() {
+          const q = this.search.toLocaleLowerCase('pt-BR');
+          return this.tickets.filter(t => {
+            const hay = [t.requester, t.company, t.demand, t.problem, t.notes, t.extra, t.assignee, t.resolutionOwner].join(' ').toLocaleLowerCase('pt-BR');
+            return (!q || hay.includes(q)) && (!this.statusFilter.length || this.statusFilter.includes(t.status)) && (!this.dateFilter || t.openedAt === this.dateFilter) && (!this.assigneeFilter || t.assignee === this.assigneeFilter || t.resolutionOwner === this.assigneeFilter) && (!this.priorityFilter || (t.priority || 'Normal') === this.priorityFilter) && (!this.onlyMine || t.assignee === this.currentUser || t.resolutionOwner === this.currentUser);
+          }).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+        },
+        openStatuses() { return this.statuses.filter(s => !['Transferido', 'Concluído', 'Cancelado'].includes(s)) },
+        statusCounts() { const c = {}; this.tickets.forEach(t => { c[t.status] = (c[t.status] || 0) + 1 }); return c },
+        memberNames() { return this.team.members.map(m => m.name) },
+        ownerNames() { return [...this.team.members.map(m => m.name), ...this.team.sectors] },
+        dateOptions() { return [...new Set(this.tickets.map(t => t.openedAt).filter(Boolean))].sort().reverse() },
+        overdueCount() { return this.tickets.filter(t => this.isOverdue(t)).length },
+        openCount() { return this.tickets.filter(t => !['Transferido', 'Concluído', 'Cancelado'].includes(t.status)).length },
+        waitingCount() { return this.tickets.filter(t => ['Aguardando retorno', 'Aguardando informações'].includes(t.status)).length },
+        doneCount() { return this.tickets.filter(t => t.status === 'Concluído').length },
+        hasModal() { return !!(this.selected || this.showNew || this.showTeam || this.showReport || this.showGuide) }
+      },
+      watch: {
+        team: { deep: true, handler(v) { localStorage.setItem('central_team_v1', JSON.stringify(v)) } },
+        tickets: { deep: true, handler(v) { localStorage.setItem('central_atendimentos_v1', JSON.stringify(v)) } },
+        hasModal(isOpen) {
+          document.body.classList.toggle('modal-open', isOpen);
+        }
+      },
+      methods: {
+        statusClass(s) {
+          return {
+            'Concluído': 'bg-emerald-100 text-emerald-700', 'Cancelado': 'bg-slate-200 text-slate-600',
+            'Transferido': 'bg-violet-100 text-violet-700', 'Aguardando retorno': 'bg-orange-100 text-orange-700',
+            'Aguardando informações': 'bg-yellow-100 text-yellow-800', 'Aguardando validação': 'bg-teal-100 text-teal-700',
+            'Em desenvolvimento': 'bg-sky-100 text-sky-700', 'Em andamento': 'bg-blue-100 text-blue-700',
+            'Pendente': 'bg-amber-100 text-amber-700'
+          }[s] || 'bg-slate-100 text-slate-600';
+        },
+        statusBorder(s) {
+          return {
+            'Concluído': 'border-l-emerald-500', 'Cancelado': 'border-l-slate-400', 'Transferido': 'border-l-violet-500',
+            'Aguardando retorno': 'border-l-orange-500', 'Aguardando informações': 'border-l-yellow-500',
+            'Aguardando validação': 'border-l-teal-500', 'Em desenvolvimento': 'border-l-sky-500',
+            'Em andamento': 'border-l-blue-500', 'Pendente': 'border-l-amber-500'
+          }[s] || 'border-l-slate-300';
+        },
+        formatDate(d) { if (!d) return 'Não informado'; return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR') },
+        formatDateTime(d) { if (!d) return 'Não informado'; if (String(d).length === 10) return this.formatDate(d) + ' · horário não informado'; return new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) },
+        clearFilters() { this.search = ''; this.statusFilter = []; this.dateFilter = ''; this.assigneeFilter = ''; this.priorityFilter = ''; this.onlyMine = false },
+        openDetails(t) { this.editing = false; this.selected = t; this.updateForm = { by: this.lastUser(), status: t.status, description: '', owner: '' } },
+        lastUser() { return this.currentUser },
+        isOverdue(t) { return !!t.dueAt && t.dueAt < localToday() && !['Transferido', 'Concluído', 'Cancelado'].includes(t.status) },
+        prioClass(p) { return { Urgente: 'bg-red-100 text-red-700', Alta: 'bg-orange-100 text-orange-700', Baixa: 'bg-slate-100 text-slate-600' }[p] || 'bg-slate-100 text-slate-600' },
+        startEdit() {
+          if (!this.currentUser) { this.showTeam = true; return }
+          const t = this.selected;
+          this.editForm = { requester: t.requester || '', company: t.company || '', demand: t.demand || '', problem: t.problem || '', notes: t.notes || '', extra: t.extra || '', assignee: t.assignee || '', resolutionOwner: t.resolutionOwner || '', priority: t.priority || 'Normal', dueAt: t.dueAt || '', openedAt: t.openedAt || '' };
+          this.editing = true;
+        },
+        saveEdit() {
+          const t = this.selected;
+          const labels = { requester: 'solicitante', company: 'empresa', demand: 'demanda', problem: 'problema', notes: 'observações', extra: 'outras informações', assignee: 'responsável', resolutionOwner: 'responsável pela resolução', priority: 'prioridade', dueAt: 'prazo', openedAt: 'data de abertura' };
+          const cur = k => t[k] || (k === 'priority' ? 'Normal' : '');
+          const ch = Object.keys(labels).filter(k => cur(k) !== (this.editForm[k] || ''));
+          if (!ch.length) { this.editing = false; return }
+          const now = new Date().toISOString();
+          ch.forEach(k => { t[k] = this.editForm[k] });
+          t.history = t.history || [];
+          t.history.push({ title: 'Chamado editado', description: 'Campos alterados: ' + ch.map(k => labels[k]).join(', ') + '.', by: this.currentUser, at: now, status: t.status });
+          t.updatedAt = now; t.updatedBy = this.currentUser; this.editing = false;
+        },
+        deleteTicket() {
+          if (!confirm('Excluir este chamado definitivamente? Para manter o registro, prefira o status Cancelado.')) return;
+          this.tickets = this.tickets.filter(t => t.id !== this.selected.id); this.selected = null;
+        },
+        sectorOf(n) { const m = this.team.members.find(x => x.name === n); return m ? m.sector : '' },
+        who(n) { const sc = this.sectorOf(n); return (n || 'Não informado') + (sc ? ' · ' + sc : '') },
+        setUser(n) { this.currentUser = n; localStorage.setItem('central_user', n); this.showTeam = false },
+        addMember() { const n = this.teamForm.name.trim(); if (!n || this.team.members.some(m => m.name.toLowerCase() === n.toLowerCase())) return; this.team.members.push({ name: n, sector: this.teamForm.sector }); this.teamForm.name = '' },
+        removeMember(i) { const m = this.team.members[i]; if (!confirm('Remover ' + m.name + ' da equipe? O histórico dos chamados não é alterado.')) return; this.team.members.splice(i, 1); if (this.currentUser === m.name) { this.currentUser = ''; localStorage.removeItem('central_user') } },
+        addSector() { const n = this.newSector.trim(); if (n && !this.team.sectors.includes(n)) this.team.sectors.push(n); this.newSector = '' },
+        openNew() { this.newForm = { requester: '', company: '', demand: '', problem: '', notes: '', status: 'Pendente', assignee: this.lastUser(), resolutionOwner: '', openedAt: localToday(), priority: 'Normal', dueAt: '' }; this.showNew = true },
+        createTicket() {
+          const now = new Date().toISOString(), id = Math.max(0, ...this.tickets.map(t => t.id)) + 1;
+          const t = { id, ...this.newForm, extra: '', updatedAt: now, updatedBy: this.newForm.assignee || 'Não informado', history: [{ title: 'Chamado criado', description: 'Chamado registrado no sistema.', by: this.newForm.assignee || 'Não informado', at: now, status: this.newForm.status }] };
+          this.tickets.push(t); this.showNew = false; this.selected = t;
+        },
+        addUpdate() {
+          if (!this.updateForm.by) { alert('Selecione quem está atualizando.'); return }
+          if (!this.updateForm.by.trim() || !this.updateForm.description.trim()) return;
+          const now = new Date().toISOString();
+          let desc = this.updateForm.description; const o = (this.updateForm.owner || '').trim();
+          if (o && o !== this.selected.resolutionOwner) { desc += '\nResponsável pela resolução: ' + (this.selected.resolutionOwner || 'não definido') + ' → ' + o; this.selected.resolutionOwner = o }
+          this.selected.history = this.selected.history || [];
+          this.selected.history.push({ title: 'Atualização registrada', description: desc, by: this.updateForm.by, at: now, status: this.updateForm.status });
+          this.selected.status = this.updateForm.status; this.selected.updatedAt = now; this.selected.updatedBy = this.updateForm.by;
+          this.updateForm.description = ''; this.updateForm.owner = '';
+          localStorage.setItem('central_atendimentos_v1', JSON.stringify(this.tickets));
+        },
+        openReport() { this.reportDate = localToday(); this.refreshReport(); this.showReport = true },
+        refreshReport() {
+          const date = this.reportDate;
+          const fmt = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('pt-BR') : 'Data não informada';
+          const todayItems = this.tickets.map(t => ({ ...t, dayHistory: (t.history || []).filter(h => localDay(h.at) === date) })).filter(t => t.dayHistory.length);
+          const pending = this.tickets.filter(t => t.openedAt < date && !['Transferido', 'Concluído', 'Cancelado'].includes(t.status));
+          const lines = [];
+          lines.push('*📋 RELATÓRIO DE ATENDIMENTOS – ' + fmt(date) + '*');
+          lines.push('');
+          lines.push('*📌 Resumo do dia*');
+          lines.push('• Chamados movimentados: ' + todayItems.length);
+          lines.push('• Concluídos no dia: ' + todayItems.filter(t => t.dayHistory.some(h => h.status === 'Concluído')).length);
+          lines.push('• Pendências de dias anteriores em aberto: ' + pending.length);
+          lines.push('• Chamados atrasados: ' + this.overdueCount);
+          const byPerson = {}; todayItems.forEach(t => t.dayHistory.forEach(h => { const n = h.by || 'Não informado'; byPerson[n] = (byPerson[n] || 0) + 1 }));
+          if (Object.keys(byPerson).length) { lines.push(''); lines.push('*👥 Por pessoa*'); Object.entries(byPerson).forEach(([n, c]) => lines.push('• ' + this.who(n) + ': ' + c + ' movimentação(ões)')) }
+          lines.push('');
+          lines.push('*🗓️ ATENDIMENTOS MOVIMENTADOS NO DIA*');
+          if (!todayItems.length) lines.push('Nenhuma movimentação registrada para esta data.');
+          todayItems.forEach((t, i) => {
+            lines.push('');
+            lines.push('*' + (i + 1) + '. ' + (t.company || 'Empresa não informada') + ' — ' + (t.requester || 'Solicitante não informado') + '*');
+            lines.push('• Demanda: ' + (t.demand || 'Não informado'));
+            t.dayHistory.forEach(h => {
+              const first = (t.history || [])[0] === h;
+              const verb = first ? 'Iniciou' : (h.status === 'Concluído' ? 'Concluiu' : 'Continuou');
+              lines.push('• ' + this.who(h.by) + ' (' + verb + '): ' + (h.description || 'Não informado'));
+            });
+            lines.push('• Status atual: ' + t.status);
+          });
+          lines.push('');
+          lines.push('*⏳ PENDÊNCIAS ANTERIORES AINDA EM ABERTO*');
+          if (!pending.length) lines.push('Nenhuma pendência anterior em aberto.');
+          pending.forEach((t, i) => {
+            lines.push('');
+            lines.push('*' + (i + 1) + '. ' + (t.company || 'Empresa não informada') + ' — ' + (t.requester || 'Solicitante não informado') + '*');
+            lines.push('• Aberto em: ' + fmt(t.openedAt));
+            lines.push('• Demanda: ' + (t.demand || 'Não informado'));
+            lines.push('• Status: ' + t.status);
+            if ((t.priority || 'Normal') !== 'Normal') lines.push('• Prioridade: ' + t.priority);
+            if (t.dueAt) lines.push('• Prazo: ' + fmt(t.dueAt) + (this.isOverdue(t) ? ' (atrasado)' : ''));
+            lines.push('• Responsável: ' + (t.assignee || 'Não informado'));
+            lines.push('• Última atualização: ' + (t.updatedBy || 'Não informado') + ' — ' + (t.updatedAt ? this.formatDateTime(t.updatedAt) : 'Não informada'));
+          });
+          lines.push('');
+          lines.push('_Relatório gerado pela Central de Atendimentos._');
+          this.whatsappReport = lines.join('\n');
+        },
+        openWhatsApp() {
+          const digits = String(this.whatsappNumber || '').replace(/\D/g, '');
+          if (!digits) { alert('Informe o DDD e o número do WhatsApp do destinatário.'); return }
+          const phone = digits.startsWith('55') ? digits : '55' + digits;
+          const url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(this.whatsappReport);
+          window.open(url, '_blank');
+        },
+        async copyReport() {
+          try { await navigator.clipboard.writeText(this.whatsappReport); alert('Texto copiado. Para enviar com a formatação, use “Abrir no WhatsApp”.') }
+          catch (e) { const ta = document.querySelector('textarea[readonly]'); ta.select(); document.execCommand('copy'); alert('Texto copiado. Para enviar com a formatação, use “Abrir no WhatsApp”.') }
+        },
+        downloadReport() {
+          const blob = new Blob([this.whatsappReport], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'relatorio-whatsapp-' + this.reportDate + '.txt'; a.click(); URL.revokeObjectURL(url);
+        },
+        exportData() {
+          const blob = new Blob([JSON.stringify({ app: 'Central de Atendimentos', version: 1, exportedAt: new Date().toISOString(), tickets: this.tickets, team: this.team }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'backup-atendimentos-' + localStamp() + '.json'; a.click(); URL.revokeObjectURL(url);
+        },
+        importBackup() { this.$refs.backupInput.click() },
+        handleImport(event) {
+          const file = event.target.files[0]; if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              const imported = Array.isArray(parsed) ? parsed : parsed.tickets;
+              if (!Array.isArray(imported) || !imported.every(t => t && typeof t.id === 'number' && Array.isArray(t.history))) throw new Error('Formato inválido');
+              if (!confirm('A restauração substituirá todos os chamados atuais. Deseja continuar?')) return;
+              this.tickets = migrateTickets(imported); if (parsed.team && Array.isArray(parsed.team.members) && Array.isArray(parsed.team.sectors)) this.team = parsed.team; this.selected = null; alert('Backup restaurado com sucesso.');
+            } catch (e) { alert('Não foi possível importar este arquivo. Selecione um backup JSON válido da aplicação.') }
+            finally { event.target.value = '' }
+          };
+          reader.readAsText(file);
+        }
+      },
+      mounted() { localStorage.setItem('central_team_v1', JSON.stringify(this.team)); if (!localStorage.getItem('central_atendimentos_v1')) localStorage.setItem('central_atendimentos_v1', JSON.stringify(this.tickets)) },
+      beforeUnmount() { document.body.classList.remove('modal-open') }
+    }).mount('#app');
+  </script>
+</body>
+
+</html>
