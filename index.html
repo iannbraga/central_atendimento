@@ -52,6 +52,21 @@
 <body class="text-slate-800">
   <div id="app" v-cloak>
     <div class="min-h-screen">
+      <div style="z-index:9999" class="fixed bottom-4 right-4 space-y-2 w-[calc(100%-2rem)] sm:w-96">
+      <div v-for="t in toasts" :key="t.key" class="bg-white border border-slate-300 border-l-4 border-l-indigo-500 rounded-xl shadow-lg p-3">
+        <div class="flex items-start gap-2">
+          <span class="text-lg">🔔</span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-bold text-slate-900 truncate">{{t.title}}</p>
+            <p class="text-xs text-slate-600 mt-0.5">{{t.text}}</p>
+            <div class="mt-2 flex gap-3 text-xs">
+              <button v-if="t.id" @click="openToast(t)" class="text-indigo-700 font-semibold hover:underline">Abrir</button>
+              <button @click="closeToast(t.key)" class="text-slate-500 hover:underline">Dispensar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
       <header class="bg-slate-950 text-white">
         <div
           class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -68,6 +83,9 @@
             <button @click="showTeam=true"
               :class="currentUser?'border-slate-600 hover:bg-slate-800':'border-amber-400 bg-amber-500/20 text-amber-200'"
               class="px-4 py-2 rounded-lg border text-sm font-medium">👤 {{currentUser ? who(currentUser) : 'Quem é você?'}}</button>
+            <button @click="enableNotifications"
+              :class="notifyPermission==='granted'?'border-emerald-500 text-emerald-300':'border-slate-600 hover:bg-slate-800'"
+              class="px-4 py-2 rounded-lg border text-sm font-medium">🔔 {{notifyPermission==='granted' ? 'Notificações ativas' : 'Ativar notificações'}}</button>
             <button @click="showGuide=true"
               class="px-4 py-2 rounded-lg border border-slate-600 hover:bg-slate-800 text-sm font-medium">Guia e
               documentação</button>
@@ -175,7 +193,11 @@
           </div>
           <div class="mt-3 flex items-center justify-between text-xs text-slate-500">
             <span>{{ filteredTickets.length }} chamado(s) encontrado(s)</span>
-            <span>Ordenação: atualização mais recente</span>
+            <label class="flex items-center gap-2">Ordenar por
+              <select v-model="sortBy" class="border border-slate-300 rounded-md px-2 py-1 text-xs bg-white">
+                <option value="status">Prioridade de status</option>
+                <option value="recent">Atualização mais recente</option>
+              </select></label>
           </div>
         </section>
 
@@ -197,7 +219,7 @@
                     <span class="text-xs font-bold text-indigo-600">#{{String(ticket.id).padStart(3,'0')}}</span>
                     <span :class="statusClass(ticket.status)"
                       class="px-2 py-1 rounded-full text-xs font-semibold">{{ticket.status}}</span>
-                    <span class="text-xs text-slate-400">{{formatDate(ticket.openedAt)}}</span>
+                    <span class="text-xs text-slate-400">{{createdLabel(ticket)}}</span>
                     <span v-if="(ticket.priority||'Normal')!=='Normal'" :class="prioClass(ticket.priority)"
                       class="px-2 py-1 rounded-full text-xs font-semibold">{{ticket.priority}}</span>
                     <span v-if="isOverdue(ticket)"
@@ -279,7 +301,7 @@
                 </div>
                 <div>
                   <p class="text-xs text-slate-400">Aberto em</p>
-                  <p class="font-medium">{{formatDate(selected.openedAt)}}</p>
+                  <p class="font-medium">{{formatDate(selected.openedAt)}} <span v-if="timeOf(selected)" class="text-xs text-slate-400 font-normal">às {{timeOf(selected)}}</span></p>
                 </div>
                 <div>
                   <p class="text-xs text-slate-400">Responsável</p>
@@ -301,6 +323,13 @@
                   <p class="text-xs text-slate-400">Prazo</p>
                   <p class="font-medium" :class="isOverdue(selected)?'text-red-600':''">{{selected.dueAt ?
                     formatDate(selected.dueAt) : 'Sem prazo'}}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-400">🔔 Lembrete até concluir</p>
+                  <select v-model.number="selected.notifyEvery" @change="resetReminder(selected)"
+                    class="text-sm font-medium border border-slate-300 rounded-md px-2 py-1 bg-white">
+                    <option v-for="o in reminderOptions" :key="o" :value="o">{{o ? 'a cada ' + o + ' min' : 'Desligado'}}</option>
+                  </select>
                 </div>
               </div>
             </div>
@@ -687,6 +716,9 @@
               </select></div>
             <div><label class="field-label">Prazo (opcional)</label><input v-model="newForm.dueAt" type="date"
                 class="field"></div>
+            <div><label class="field-label">🔔 Lembrete a cada</label><select v-model.number="newForm.notifyEvery" class="field bg-white">
+                <option v-for="o in reminderOptions" :key="o" :value="o">{{o ? o + ' min' : 'Desligado'}}</option>
+              </select></div>
           </div>
           <div class="mt-5 flex justify-end gap-2">
             <button type="button" @click="showNew=false"
@@ -737,9 +769,10 @@
     function localStamp() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '-' + pad2(d.getHours()) + '-' + pad2(d.getMinutes()) }
     const legacyStatus = { 'Pendente de verificação': 'Aguardando validação', 'Pendente de confirmação': 'Aguardando validação' };
     function migrateTickets(list) {
-      list.forEach(t => { t.status = legacyStatus[t.status] || t.status; (t.history || []).forEach(h => { if (h.status) h.status = legacyStatus[h.status] || h.status }) });
+      list.forEach(t => { t.status = legacyStatus[t.status] || t.status; if (t.notifyEvery === undefined) t.notifyEvery = 10; if (t.lastNotifiedAt === undefined) t.lastNotifiedAt = Date.now(); if (!t.createdAt) { const h0 = (t.history || [])[0]; if (h0 && String(h0.at).length > 10) t.createdAt = h0.at } (t.history || []).forEach(h => { if (h.status) h.status = legacyStatus[h.status] || h.status }) });
       return list;
     }
+    let audioCtx = null;
     function localToday() { return localDay(new Date().toISOString()) }
 
     const initialTickets = [
@@ -777,10 +810,12 @@
             'Cancelado': 'Solicitação cancelada.'
           },
           team: JSON.parse(localStorage.getItem('central_team_v1') || 'null') || defaultTeam, currentUser: localStorage.getItem('central_user') || '', showTeam: false, editing: false, editForm: {}, assigneeFilter: '', priorityFilter: '', onlyMine: false, priorities: ['Baixa', 'Normal', 'Alta', 'Urgente'], teamForm: { name: '', sector: 'Suporte' }, newSector: '',
-          search: '', statusFilter: [], dateFilter: '', selected: null, showNew: false, showReport: false, showGuide: false,
+          search: '', statusFilter: [], dateFilter: '', sortBy: 'status', toasts: [], reminderOptions: [0, 5, 10, 15, 30, 60, 120],
+          notifyPermission: ('Notification' in window) ? Notification.permission : 'unsupported',
+          statusOrder: ['Pendente', 'Em andamento', 'Aguardando validação', 'Aguardando informações', 'Aguardando retorno', 'Em desenvolvimento', 'Transferido', 'Concluído', 'Cancelado'], selected: null, showNew: false, showReport: false, showGuide: false,
           reportDate: localToday(), whatsappReport: '', whatsappNumber: '',
           updateForm: { by: 'Iann Braga', status: '', description: '', owner: '' },
-          newForm: { requester: '', company: '', demand: '', problem: '', notes: '', status: 'Pendente', assignee: 'Iann Braga', resolutionOwner: '', openedAt: localToday(), priority: 'Normal', dueAt: '' }
+          newForm: { requester: '', company: '', demand: '', problem: '', notes: '', status: 'Pendente', assignee: 'Iann Braga', resolutionOwner: '', openedAt: localToday(), priority: 'Normal', dueAt: '', notifyEvery: 10 }
         };
       },
       computed: {
@@ -789,7 +824,10 @@
           return this.tickets.filter(t => {
             const hay = [t.requester, t.company, t.demand, t.problem, t.notes, t.extra, t.assignee, t.resolutionOwner].join(' ').toLocaleLowerCase('pt-BR');
             return (!q || hay.includes(q)) && (!this.statusFilter.length || this.statusFilter.includes(t.status)) && (!this.dateFilter || t.openedAt === this.dateFilter) && (!this.assigneeFilter || t.assignee === this.assigneeFilter || t.resolutionOwner === this.assigneeFilter) && (!this.priorityFilter || (t.priority || 'Normal') === this.priorityFilter) && (!this.onlyMine || t.assignee === this.currentUser || t.resolutionOwner === this.currentUser);
-          }).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+          }).sort((a, b) => {
+            if (this.sortBy === 'recent') return new Date(b.updatedAt) - new Date(a.updatedAt);
+            return (this.statusRank(a.status) - this.statusRank(b.status)) || (this.prioRank(a.priority) - this.prioRank(b.priority)) || (this.createdMs(a) - this.createdMs(b));
+          });
         },
         openStatuses() { return this.statuses.filter(s => !['Transferido', 'Concluído', 'Cancelado'].includes(s)) },
         statusCounts() { const c = {}; this.tickets.forEach(t => { c[t.status] = (c[t.status] || 0) + 1 }); return c },
@@ -833,6 +871,49 @@
         openDetails(t) { this.editing = false; this.selected = t; this.updateForm = { by: this.lastUser(), status: t.status, description: '', owner: '' } },
         lastUser() { return this.currentUser },
         isOverdue(t) { return !!t.dueAt && t.dueAt < localToday() && !['Transferido', 'Concluído', 'Cancelado'].includes(t.status) },
+        statusRank(s) { const i = this.statusOrder.indexOf(s); return i < 0 ? 99 : i },
+        prioRank(p) { return ['Urgente', 'Alta', 'Normal', 'Baixa'].indexOf(p || 'Normal') },
+        createdOf(t) { if (t.createdAt) return t.createdAt; const h = (t.history || [])[0]; return h && String(h.at).length > 10 ? h.at : '' },
+        createdMs(t) { return Date.parse(this.createdOf(t)) || Date.parse((t.openedAt || '') + 'T12:00:00') || 0 },
+        timeOf(t) { const c = this.createdOf(t); if (!c) return ''; const d = new Date(c); return isNaN(d) ? '' : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) },
+        createdLabel(t) { return 'Criado ' + this.formatDate(t.openedAt) + (this.timeOf(t) ? ' às ' + this.timeOf(t) : '') },
+        elapsed(t) { const m = Math.max(0, Math.floor((Date.now() - this.createdMs(t)) / 60000)); if (m < 60) return m + ' min'; const h = Math.floor(m / 60); if (h < 24) return h + 'h' + (m % 60 ? ' ' + pad2(m % 60) + 'min' : ''); return Math.floor(h / 24) + ' dia(s)' },
+        reminderActive(t) { return !['Concluído', 'Cancelado'].includes(t.status) && Number(t.notifyEvery) > 0 },
+        resetReminder(t) { t.lastNotifiedAt = Date.now() },
+        checkReminders() {
+          this.toasts = this.toasts.filter(x => !x.id || this.tickets.some(t => t.id === x.id && this.reminderActive(t)));
+          const now = Date.now();
+          const due = this.tickets.filter(t => this.reminderActive(t) && now - (t.lastNotifiedAt || this.createdMs(t)) >= t.notifyEvery * 60000)
+            .sort((a, b) => (this.statusRank(a.status) - this.statusRank(b.status)) || (this.prioRank(a.priority) - this.prioRank(b.priority)) || (this.createdMs(a) - this.createdMs(b)));
+          if (!due.length) return;
+          due.forEach(t => { t.lastNotifiedAt = now });
+          this.notify(due);
+        },
+        notify(due) {
+          const line = t => '#' + String(t.id).padStart(3, '0') + ' ' + (t.requester || 'Sem solicitante') + ' · ' + (t.company || 'Sem empresa') + ' — ' + t.status + ' (há ' + this.elapsed(t) + ')';
+          const show = due.slice(0, 3);
+          show.forEach(t => this.pushToast({ key: 't' + t.id, id: t.id, title: t.demand || 'Chamado em aberto', text: line(t) }));
+          if (due.length > 3) this.pushToast({ key: 'more', id: null, title: '+' + (due.length - 3) + ' chamado(s) em aberto', text: 'Veja a lista de chamados registrados.' });
+          this.beep();
+          if (this.notifyPermission === 'granted') {
+            try { new Notification(due.length === 1 ? 'Chamado em aberto' : due.length + ' chamados em aberto', { body: show.map(line).join('\n') + (due.length > 3 ? '\n+' + (due.length - 3) + ' outros' : ''), tag: 'central-atendimentos' }) } catch (e) { }
+          }
+        },
+        pushToast(t) { this.toasts = this.toasts.filter(x => x.key !== t.key); this.toasts.push(t) },
+        closeToast(key) { this.toasts = this.toasts.filter(x => x.key !== key) },
+        openToast(t) { const tk = this.tickets.find(x => x.id === t.id); if (tk) this.openDetails(tk); this.closeToast(t.key) },
+        async enableNotifications() {
+          if (!('Notification' in window)) { alert('Este navegador não suporta notificações do sistema. Os avisos aparecem dentro da página.'); return }
+          const r = await Notification.requestPermission(); this.notifyPermission = r;
+          if (r === 'denied') alert('Notificações bloqueadas no navegador. Libere nas permissões do site; enquanto isso, os avisos aparecem na página.');
+        },
+        beep() {
+          try {
+            const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+            audioCtx = audioCtx || new C(); const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination); o.frequency.value = 880; g.gain.value = 0.08; o.start(); o.stop(audioCtx.currentTime + 0.25);
+          } catch (e) { }
+        },
         prioClass(p) { return { Urgente: 'bg-red-100 text-red-700', Alta: 'bg-orange-100 text-orange-700', Baixa: 'bg-slate-100 text-slate-600' }[p] || 'bg-slate-100 text-slate-600' },
         startEdit() {
           if (!this.currentUser) { this.showTeam = true; return }
@@ -862,10 +943,10 @@
         addMember() { const n = this.teamForm.name.trim(); if (!n || this.team.members.some(m => m.name.toLowerCase() === n.toLowerCase())) return; this.team.members.push({ name: n, sector: this.teamForm.sector }); this.teamForm.name = '' },
         removeMember(i) { const m = this.team.members[i]; if (!confirm('Remover ' + m.name + ' da equipe? O histórico dos chamados não é alterado.')) return; this.team.members.splice(i, 1); if (this.currentUser === m.name) { this.currentUser = ''; localStorage.removeItem('central_user') } },
         addSector() { const n = this.newSector.trim(); if (n && !this.team.sectors.includes(n)) this.team.sectors.push(n); this.newSector = '' },
-        openNew() { this.newForm = { requester: '', company: '', demand: '', problem: '', notes: '', status: 'Pendente', assignee: this.lastUser(), resolutionOwner: '', openedAt: localToday(), priority: 'Normal', dueAt: '' }; this.showNew = true },
+        openNew() { this.newForm = { requester: '', company: '', demand: '', problem: '', notes: '', status: 'Pendente', assignee: this.lastUser(), resolutionOwner: '', openedAt: localToday(), priority: 'Normal', dueAt: '', notifyEvery: 10 }; this.showNew = true },
         createTicket() {
           const now = new Date().toISOString(), id = Math.max(0, ...this.tickets.map(t => t.id)) + 1;
-          const t = { id, ...this.newForm, extra: '', updatedAt: now, updatedBy: this.newForm.assignee || 'Não informado', history: [{ title: 'Chamado criado', description: 'Chamado registrado no sistema.', by: this.newForm.assignee || 'Não informado', at: now, status: this.newForm.status }] };
+          const t = { id, ...this.newForm, extra: '', createdAt: now, lastNotifiedAt: Date.now(), updatedAt: now, updatedBy: this.newForm.assignee || 'Não informado', history: [{ title: 'Chamado criado', description: 'Chamado registrado no sistema.', by: this.newForm.assignee || 'Não informado', at: now, status: this.newForm.status }] };
           this.tickets.push(t); this.showNew = false; this.selected = t;
         },
         addUpdate() {
@@ -916,7 +997,7 @@
           pending.forEach((t, i) => {
             lines.push('');
             lines.push('*' + (i + 1) + '. ' + (t.company || 'Empresa não informada') + ' — ' + (t.requester || 'Solicitante não informado') + '*');
-            lines.push('• Aberto em: ' + fmt(t.openedAt));
+            lines.push('• Aberto em: ' + fmt(t.openedAt) + (this.timeOf(t) ? ' às ' + this.timeOf(t) : ''));
             lines.push('• Demanda: ' + (t.demand || 'Não informado'));
             lines.push('• Status: ' + t.status);
             if ((t.priority || 'Normal') !== 'Normal') lines.push('• Prioridade: ' + t.priority);
@@ -964,10 +1045,9 @@
           reader.readAsText(file);
         }
       },
-      mounted() { localStorage.setItem('central_team_v1', JSON.stringify(this.team)); if (!localStorage.getItem('central_atendimentos_v1')) localStorage.setItem('central_atendimentos_v1', JSON.stringify(this.tickets)) },
-      beforeUnmount() { document.body.classList.remove('modal-open') }
+      mounted() { this.reminderTimer = setInterval(() => this.checkReminders(), 15000); setTimeout(() => this.checkReminders(), 3000); localStorage.setItem('central_team_v1', JSON.stringify(this.team)); localStorage.setItem('central_atendimentos_v1', JSON.stringify(this.tickets)) },
+      beforeUnmount() { clearInterval(this.reminderTimer); document.body.classList.remove('modal-open') }
     }).mount('#app');
   </script>
 </body>
-
 </html>
