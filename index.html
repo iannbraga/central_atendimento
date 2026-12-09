@@ -571,95 +571,138 @@
         </div>
         <div class="p-5 space-y-6 text-sm">
           <section>
-            <h4 class="font-bold text-base mb-2">1. Fluxo de trabalho diário</h4>
-            <ol class="list-decimal pl-5 space-y-1 text-slate-600">
-              <li>Ao receber uma solicitação, clique em <b>Novo chamado</b>.</li>
-              <li>Informe solicitante, empresa, demanda, problema, status e responsáveis. A demanda é o único campo
-                obrigatório.</li>
-              <li>Abra o chamado na lista para consultar seus dados e registrar cada novidade em <b>Registrar
-                  atualização</b>.</li>
-              <li>Em cada atualização, informe seu nome, o novo status e o que foi feito ou qual é o próximo passo.</li>
-              <li>Use pesquisa e filtros para localizar rapidamente chamados por texto, status ou data de abertura.</li>
-              <li>No fim do dia, gere o <b>Relatório WhatsApp</b>, confira a prévia e copie a mensagem para enviar ou
-                guardar.</li>
-            </ol>
-          </section>
-          <section>
-            <h4 class="font-bold text-base mb-2">2. O que cada área faz</h4>
+            <h4 class="font-bold text-base mb-2">1. Visão geral e fluxo do chamado</h4>
             <div class="space-y-2 text-slate-600">
-              <p><b>Painel:</b> mostra o total de chamados, quantos continuam abertos, quantos aguardam retorno e
-                quantos foram concluídos.</p>
-              <p><b>Pesquisa e filtros:</b> permitem localizar chamados por solicitante, empresa, demanda, descrição,
-                responsável, status ou data de abertura.</p>
-              <p><b>Lista de chamados:</b> cada linha representa uma solicitação. Clique nela para abrir os detalhes.
-              </p>
-              <p><b>Detalhes:</b> apresenta os dados originais, responsáveis, status, datas e a linha do tempo de
-                movimentações.</p>
-              <p><b>Registrar atualização:</b> acrescenta uma nova entrada ao histórico e atualiza o status, a data e o
-                autor da última movimentação. O histórico anterior não é apagado.</p>
-              <p><b>Relatório WhatsApp:</b> monta uma mensagem com os atendimentos movimentados na data escolhida e uma
-                seção separada para pendências antigas ainda abertas.</p>
+              <p>A Central de Atendimentos registra solicitações de clientes, acompanha cada uma até a conclusão e guarda todo o histórico de movimentações. Cada solicitação é um <b>chamado</b>.</p>
+              <p><b>Ciclo de vida típico:</b> Pendente → Em andamento → (Aguardando retorno / Aguardando informações / Em desenvolvimento) → Aguardando validação → Concluído.</p>
+              <p>Em qualquer ponto o chamado pode ser <b>Transferido</b> para outro setor ou <b>Cancelado</b>. Um chamado também pode voltar a um status anterior se o problema reaparecer.</p>
             </div>
           </section>
           <section>
-            <h4 class="font-bold text-base mb-2">3. Como interpretar os status</h4>
+            <h4 class="font-bold text-base mb-2">2. Passo a passo do dia a dia</h4>
+            <ul class="list-decimal pl-5 space-y-1 text-slate-600">
+              <li>Clique em <b>Quem é você?</b> (topo) e selecione seu nome. Ele é usado como autor das atualizações e edições.</li>
+              <li>Ao receber uma solicitação, clique em <b>Novo chamado</b>. Só a <b>demanda</b> é obrigatória; preencha solicitante, empresa, problema, status inicial, responsáveis, prioridade, prazo e o intervalo do lembrete.</li>
+              <li>Acompanhe a lista de <b>Chamados registrados</b>: ela já vem ordenada por prioridade de status.</li>
+              <li>Abra o chamado para ver detalhes e histórico. A cada novidade, use <b>Registrar atualização</b>: informe o autor, o novo status e o que foi feito ou o próximo passo.</li>
+              <li>Ao confirmar com o cliente que resolveu, registre a atualização com status <b>Concluído</b>.</li>
+              <li>No fim do dia, gere o <b>Relatório WhatsApp</b> e baixe o <b>backup completo</b>.</li>
+            </ul>
+          </section>
+          <section>
+            <h4 class="font-bold text-base mb-2">3. Funcionalidades</h4>
+            <div class="space-y-2 text-slate-600">
+              <p><b>Painel:</b> total de chamados, quantos estão em aberto, quantos aguardam retorno ou informações, atrasados e concluídos.</p>
+              <p><b>Pesquisa e filtros:</b> texto livre (solicitante, empresa, demanda, descrição, responsáveis), data de abertura, responsável, prioridade, “Só meus” e <b>status em checkbox</b> (marque vários; use “Só em aberto” para atalho). Cada status mostra a quantidade de chamados.</p>
+              <p><b>Ordenação:</b> por padrão, prioridade de status; é possível trocar para atualização mais recente.</p>
+              <p><b>Cards:</b> mostram solicitante e empresa em destaque, demanda, descrição resumida, status, prioridade, prazo, hora de criação e última atualização. A faixa lateral colorida indica o status.</p>
+              <p><b>Detalhes:</b> dados completos, responsáveis, datas com hora, lembrete e linha do tempo de movimentações.</p>
+              <p><b>Editar:</b> altera dados cadastrais (solicitante, empresa, demanda, problema, observações, responsáveis, prioridade, prazo, data de abertura). Cada edição gera um registro no histórico com os campos alterados.</p>
+              <p><b>Registrar atualização:</b> inclui uma entrada no histórico, muda o status e pode trocar o responsável pela resolução (a troca fica registrada como “anterior → novo”).</p>
+              <p><b>Excluir:</b> remove o chamado definitivamente. Para manter o registro, prefira o status Cancelado.</p>
+              <p><b>Relatório WhatsApp, Equipe, Backup e Restauração:</b> descritos nas seções abaixo.</p>
+            </div>
+          </section>
+          <section>
+            <h4 class="font-bold text-base mb-2">4. Status e ordem de prioridade</h4>
+            <p class="text-slate-600 mb-2">Na ordenação padrão, o chamado que exige ação imediata aparece primeiro. Quanto mais abaixo na lista, menos urgente a ação da equipe de suporte.</p>
             <div class="grid sm:grid-cols-2 gap-2">
-              <div class="p-3 rounded-lg bg-slate-50"><b>Pendente</b>
-                <p class="text-slate-500 text-xs mt-1">Ainda precisa ser iniciado ou verificado.</p>
+              <div class="p-3 rounded-lg bg-amber-50 border border-amber-100"><b>Pendente</b> <span class="text-xs text-slate-400">· ordem 1º</span>
+                <p class="text-slate-500 text-xs mt-1">Ainda não iniciado. É o status mais prioritário: aparece no topo da lista.</p>
               </div>
-              <div class="p-3 rounded-lg bg-slate-50"><b>Em andamento</b>
-                <p class="text-slate-500 text-xs mt-1">Há uma ação sendo executada.</p>
+              <div class="p-3 rounded-lg bg-blue-50 border border-blue-100"><b>Em andamento</b> <span class="text-xs text-slate-400">· ordem 2º</span>
+                <p class="text-slate-500 text-xs mt-1">Alguém está trabalhando no chamado agora.</p>
               </div>
-              <div class="p-3 rounded-lg bg-slate-50"><b>Aguardando retorno</b>
-                <p class="text-slate-500 text-xs mt-1">Depende de resposta de outra pessoa ou área.</p>
+              <div class="p-3 rounded-lg bg-teal-50 border border-teal-100"><b>Aguardando validação</b> <span class="text-xs text-slate-400">· ordem 3º</span>
+                <p class="text-slate-500 text-xs mt-1">Solução aplicada; falta confirmar com o cliente ou conferir se resolveu.</p>
               </div>
-              <div class="p-3 rounded-lg bg-slate-50"><b>Aguardando informações</b>
-                <p class="text-slate-500 text-xs mt-1">Faltam dados para continuar.</p>
+              <div class="p-3 rounded-lg bg-yellow-50 border border-yellow-100"><b>Aguardando informações</b> <span class="text-xs text-slate-400">· ordem 4º</span>
+                <p class="text-slate-500 text-xs mt-1">Faltam dados do solicitante para continuar.</p>
               </div>
-              <div class="p-3 rounded-lg bg-sky-50"><b>Em desenvolvimento</b>
+              <div class="p-3 rounded-lg bg-orange-50 border border-orange-100"><b>Aguardando retorno</b> <span class="text-xs text-slate-400">· ordem 5º</span>
+                <p class="text-slate-500 text-xs mt-1">Depende de resposta de outra pessoa ou área. Costuma levar de 15 a 120 minutos; ajuste o lembrete conforme a demora esperada.</p>
+              </div>
+              <div class="p-3 rounded-lg bg-sky-50 border border-sky-100"><b>Em desenvolvimento</b> <span class="text-xs text-slate-400">· ordem 6º</span>
                 <p class="text-slate-500 text-xs mt-1">Encaminhado ao time de desenvolvimento para correção ou implementação.</p>
               </div>
-              <div class="p-3 rounded-lg bg-teal-50"><b>Aguardando validação</b>
-                <p class="text-slate-500 text-xs mt-1">A solução foi aplicada e falta confirmar com o cliente ou conferir se resolveu.</p>
+              <div class="p-3 rounded-lg bg-violet-50 border border-violet-100"><b>Transferido</b> <span class="text-xs text-slate-400">· ordem 7º</span>
+                <p class="text-slate-500 text-xs mt-1">Encaminhado a outro setor (ex.: Financeiro). Registre no histórico para onde foi e o motivo.</p>
               </div>
-              <div class="p-3 rounded-lg bg-violet-50"><b>Transferido</b>
-                <p class="text-slate-500 text-xs mt-1">A demanda foi encaminhada para outro setor (ex.: Financeiro). O
-                  suporte deixa de ser o responsável pelo andamento. Registre no histórico para qual setor foi
-                  transferida e o motivo.</p>
+              <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-100"><b>Concluído</b> <span class="text-xs text-slate-400">· ordem 8º</span>
+                <p class="text-slate-500 text-xs mt-1">Atendimento finalizado. Encerra os lembretes.</p>
               </div>
-              <div class="p-3 rounded-lg bg-slate-50"><b>Concluído / Cancelado</b>
-                <p class="text-slate-500 text-xs mt-1">Atendimento finalizado ou solicitação cancelada.</p>
+              <div class="p-3 rounded-lg bg-slate-50 border border-slate-100"><b>Cancelado</b> <span class="text-xs text-slate-400">· ordem 9º</span>
+                <p class="text-slate-500 text-xs mt-1">Solicitação cancelada. Encerra os lembretes e mantém o registro.</p>
               </div>
             </div>
           </section>
           <section>
-            <h4 class="font-bold text-base mb-2">4. Armazenamento, backup e restauração</h4>
+            <h4 class="font-bold text-base mb-2">5. Regras de negócio</h4>
+            <ul class="list-disc pl-5 space-y-1 text-slate-600">
+              <li><b>Campo obrigatório:</b> apenas a demanda no cadastro. Informações ausentes aparecem como “Não informado”; nada é presumido.</li>
+              <li><b>Identificação:</b> para editar ou registrar atualização é preciso selecionar o usuário em “Quem é você?”. A atualização exige autor e descrição.</li>
+              <li><b>Status só muda por atualização:</b> a edição cadastral não altera o status. Toda mudança de status entra no histórico com autor e hora.</li>
+              <li><b>Histórico imutável:</b> movimentações anteriores não são apagadas nem reescritas.</li>
+              <li><b>Em aberto:</b> todo chamado que não está Transferido, Concluído ou Cancelado.</li>
+              <li><b>Aguardando (painel):</b> soma os chamados em Aguardando retorno e Aguardando informações.</li>
+              <li><b>Atrasado:</b> chamado em aberto com prazo anterior à data de hoje.</li>
+              <li><b>Ordenação padrão:</b> 1º status (ordem da seção 4), 2º prioridade (Urgente, Alta, Normal, Baixa), 3º chamado mais antigo primeiro.</li>
+              <li><b>Responsáveis:</b> o responsável pelo atendimento é um membro da equipe; o responsável pela resolução pode ser um membro ou um setor. Valores antigos fora da equipe são mantidos e marcados como “fora da equipe”.</li>
+              <li><b>Transferido:</b> o suporte deixa de ser o responsável pelo andamento, mas o chamado continua gerando lembretes até ser concluído ou cancelado.</li>
+              <li><b>Status antigos:</b> “Pendente de verificação” e “Pendente de confirmação” foram unificados em “Aguardando validação” automaticamente, inclusive ao restaurar backups antigos.</li>
+            </ul>
+          </section>
+          <section>
+            <h4 class="font-bold text-base mb-2">6. Lembretes e notificações</h4>
+            <ul class="list-disc pl-5 space-y-1 text-slate-600">
+              <li>Da criação até o status Concluído (ou Cancelado), cada chamado gera um lembrete periódico. O padrão é <b>a cada 10 minutos</b>.</li>
+              <li>O intervalo é ajustável <b>por chamado</b> (desligado, 5, 10, 15, 30, 60 ou 120 min) no cadastro ou nos detalhes. Alterar o intervalo reinicia a contagem.</li>
+              <li>O aviso aparece como cartão no canto da tela, com som e botões Abrir e Dispensar. Clique em <b>Ativar notificações</b> para receber também a notificação do navegador/sistema.</li>
+              <li>Se vários chamados vencerem ao mesmo tempo, são mostrados 3 e um resumo dos demais.</li>
+              <li><b>Limitação:</b> os lembretes só funcionam com a página aberta. Com a aba em segundo plano, o navegador pode atrasar os avisos em cerca de 1 minuto. Ao reabrir a página, chamados vencidos geram um aviso.</li>
+            </ul>
+          </section>
+          <section>
+            <h4 class="font-bold text-base mb-2">7. Equipe e usuários</h4>
             <div class="space-y-2 text-slate-600">
-              <p><b>Armazenamento:</b> os dados ficam no LocalStorage do navegador e do dispositivo em que a aplicação é
-                utilizada. Não há sincronização automática entre computadores ou navegadores.</p>
-              <p><b>Relatório WhatsApp:</b> é uma prestação de contas em texto legível, com formatação compatível com
-                WhatsApp. Não substitui o backup integral dos dados.</p>
-              <p><b>Backup JSON:</b> use “Baixar backup completo” para salvar todos os chamados e seus históricos em um
-                arquivo JSON. Faça isso diariamente e guarde o arquivo em local seguro.</p>
-              <p><b>Restaurar backup:</b> use “Restaurar backup” para importar um JSON exportado anteriormente. A
-                importação substitui os dados atuais; faça um backup antes de restaurar.</p>
-              <p><b>Importante:</b> limpar os dados do navegador, usar outro perfil ou trocar de dispositivo pode tornar
-                os registros locais indisponíveis. O backup JSON é a cópia de segurança completa.</p>
+              <p>O botão <b>Quem é você?</b> abre a gestão de equipe: selecione seu usuário e, se necessário, adicione ou remova membros e setores.</p>
+              <p>Os membros e setores alimentam os selects de responsáveis e os filtros. Remover um membro não altera o histórico dos chamados.</p>
+              <p>A escolha do usuário fica salva no navegador; não é um login com senha.</p>
             </div>
           </section>
           <section>
-            <h4 class="font-bold text-base mb-2">5. Estrutura dos dados</h4>
+            <h4 class="font-bold text-base mb-2">8. Relatório WhatsApp</h4>
             <div class="space-y-2 text-slate-600">
-              <p><b>Chamado:</b> contém identificador, solicitante, empresa, demanda, descrição, status, responsáveis e
-                datas.</p>
-              <p><b>Movimentação:</b> cada evento guarda título, descrição, autor, data/hora e status registrado naquele
-                momento.</p>
-              <p><b>Data desconhecida:</b> informações não presentes no relatório original não devem ser presumidas. Os
-                horários dos registros importados são referências técnicas iniciais, não horários reais do atendimento.
-              </p>
-              <p><b>Evolução futura:</b> a aplicação foi organizada para permitir separar a interface da camada de
-                armazenamento e, futuramente, conectar uma API e um banco de dados.</p>
+              <p>Gera um texto formatado para WhatsApp com duas partes: <b>atendimentos movimentados</b> na data escolhida (com quem iniciou, continuou ou concluiu) e <b>pendências anteriores ainda abertas</b>, com data e hora de abertura, status, prioridade, prazo e última atualização.</p>
+              <p>Confira a prévia, copie e envie. O relatório não substitui o backup.</p>
             </div>
+          </section>
+          <section>
+            <h4 class="font-bold text-base mb-2">9. Armazenamento, backup e restauração</h4>
+            <div class="space-y-2 text-slate-600">
+              <p><b>Armazenamento:</b> os dados ficam no LocalStorage do navegador e do dispositivo. Não há sincronização entre computadores ou navegadores.</p>
+              <p><b>Backup:</b> “Baixar backup completo” salva chamados, históricos e equipe em JSON, com o nome <b>backup-atendimentos-AAAA-MM-DD-HH-MM.json</b> (data e hora locais).</p>
+              <p><b>Restauração:</b> “Restaurar backup” importa um JSON exportado e <b>substitui os dados atuais</b>; faça um backup antes. Status antigos são convertidos automaticamente.</p>
+              <p><b>Importante:</b> limpar os dados do navegador, usar outro perfil ou trocar de dispositivo torna os registros indisponíveis. Faça backup diariamente e guarde em local seguro.</p>
+            </div>
+          </section>
+          <section>
+            <h4 class="font-bold text-base mb-2">10. Estrutura dos dados</h4>
+            <div class="space-y-2 text-slate-600">
+              <p><b>Chamado:</b> identificador, solicitante, empresa, demanda, problema, observações, status, responsável pelo atendimento, responsável pela resolução, data de abertura, hora de criação, prioridade, prazo, intervalo de lembrete, última atualização e histórico.</p>
+              <p><b>Movimentação:</b> título, descrição, autor, data/hora e status registrado naquele momento.</p>
+              <p><b>Datas e horas:</b> a data de abertura pode ser editada; a hora de criação é registrada automaticamente. Em registros importados sem hora, a hora aparece como não informada ou é uma referência técnica inicial.</p>
+              <p><b>Evolução futura:</b> a interface pode ser separada da camada de armazenamento para conectar uma API e um banco de dados, permitindo uso compartilhado entre a equipe.</p>
+            </div>
+          </section>
+          <section>
+            <h4 class="font-bold text-base mb-2">11. Dicas e limitações</h4>
+            <ul class="list-disc pl-5 space-y-1 text-slate-600">
+              <li>Registre uma atualização a cada ação relevante, mudança de responsável, retorno recebido ou mudança de status.</li>
+              <li>Use prioridade e prazo para destacar o que é urgente; chamados atrasados ficam sinalizados.</li>
+              <li>Como cada navegador tem seus próprios dados, para trabalho em equipe compartilhe os backups ou migre para uma versão com banco de dados.</li>
+              <li>O visual usa Tailwind e Vue por CDN, então é necessário acesso à internet para carregar a página.</li>
+            </ul>
           </section>
           <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900 text-xs">
             <b>Boa prática:</b> registre uma movimentação sempre que houver uma ação relevante, mudança de responsável,
@@ -1050,4 +1093,5 @@
     }).mount('#app');
   </script>
 </body>
+
 </html>
