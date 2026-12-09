@@ -75,12 +75,10 @@
           <div class="flex flex-wrap gap-2">
             <button @click="showTeam=true"
               :class="currentUser?'border-slate-600 hover:bg-slate-800':'border-amber-400 bg-amber-500/20 text-amber-200'"
-              class="px-4 py-2 rounded-lg border text-sm font-medium">👤 {{currentUser ? who(currentUser) : 'Quem é
-              você?'}}</button>
+              class="px-4 py-2 rounded-lg border text-sm font-medium">👤 {{currentUser ? who(currentUser) : 'Quem é você?'}}</button>
             <button @click="enableNotifications"
               :class="notifyPermission==='granted'?'border-emerald-500 text-emerald-300':'border-slate-600 hover:bg-slate-800'"
-              class="px-4 py-2 rounded-lg border text-sm font-medium">🔔 {{notifyPermission==='granted' ? 'Notificações
-              ativas' : 'Ativar notificações'}}</button>
+              class="px-4 py-2 rounded-lg border text-sm font-medium">🔔 {{notifyPermission==='granted' ? 'Notificações ativas' : 'Ativar notificações'}}</button>
             <button @click="showGuide=true"
               class="px-4 py-2 rounded-lg border border-slate-600 hover:bg-slate-800 text-sm font-medium">Guia e
               documentação</button>
@@ -295,14 +293,12 @@
                     <span v-else-if="ticket.dueAt" class="text-xs text-slate-400">prazo
                       {{formatDueAt(ticket.dueAt)}}</span>
                   </div>
-                  <h4 class="text-lg font-bold text-slate-900 leading-snug">{{ticket.requester || 'Solicitante não
-                    informado'}}
+                  <h4 class="text-lg font-bold text-slate-900 leading-snug">{{ticket.requester || 'Solicitante não informado'}}
                     <span class="text-slate-300 font-normal">·</span>
                     <span class="text-indigo-700">{{ticket.company || 'Empresa não informada'}}</span>
                   </h4>
                   <p class="text-sm font-medium text-slate-700 mt-1">{{ticket.demand || 'Demanda não informada'}}</p>
-                  <p class="text-xs text-slate-400 mt-1 line-clamp-2">{{ticket.problem || ticket.notes || 'Sem descrição
-                    adicional.'}}</p>
+                  <p class="text-xs text-slate-400 mt-1 line-clamp-2">{{ticket.problem || ticket.notes || 'Sem descrição adicional.'}}</p>
                 </div>
                 <div class="md:w-52 shrink-0 md:text-right">
                   <p class="text-xs text-slate-400">Última atualização</p>
@@ -338,8 +334,7 @@
                       <span v-if="wasReopened(ticket)"
                         class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-violet-100 text-violet-700">Reaberto</span>
                     </div>
-                    <p class="text-sm font-semibold text-slate-800 leading-snug">{{ticket.demand || 'Demanda não
-                      informada'}}</p>
+                    <p class="text-sm font-semibold text-slate-800 leading-snug">{{ticket.demand || 'Demanda não informada'}}</p>
                     <p class="text-xs text-slate-500 mt-1">{{ticket.requester || 'Solicitante não informado'}} ·
                       {{ticket.company || 'Empresa não informada'}}</p>
                     <p v-if="isOverdue(ticket)" class="text-xs font-semibold text-red-700 mt-2">Atrasado ·
